@@ -1,0 +1,926 @@
+# PROJECT: PINNACLE'27 — INTERNATIONAL LEVEL TECHNICAL SYMPOSIUM WEBSITE
+
+Act as an award-winning creative director, senior UI/UX designer, motion designer and expert frontend developer.
+
+Your task is to design and build a visually extraordinary, highly interactive, premium-quality website for **PINNACLE'27**, the International Level Technical Symposium organised by the Department of Information Technology, Easwari Engineering College (Autonomous), Chennai.
+
+This must NOT look like a typical college symposium website, generic event landing page or a pre-built template.
+
+I want an immersive digital experience that immediately makes visitors feel that they are entering a major technology festival.
+
+The website should feel futuristic, cinematic, premium, energetic and technologically advanced while maintaining a strong, consistent visual identity.
+
+---
+
+# 1. DESIGN INSPIRATION — IMPORTANT
+
+Reference website:
+https://secequintessence.vercel.app/
+
+Study this website carefully for:
+
+- Overall creativity and visual storytelling.
+- Quality of animations and transitions.
+- Smooth interactions between sections.
+- Creative typography and text reveals.
+- How the website creates excitement.
+- Interactive elements and micro-interactions.
+- The overall level of frontend craftsmanship.
+
+IMPORTANT:
+
+Use this website ONLY as inspiration for the quality of creativity, interaction and animation.
+
+DO NOT copy:
+- Its layout.
+- Its colour palette.
+- Its typography.
+- Its section arrangements.
+- Its illustrations.
+- Its animation sequences.
+- Its visual identity.
+
+Create a completely ORIGINAL design language for PINNACLE'27.
+
+The final website should have its own memorable identity.
+
+---
+
+# 2. BRAND IDENTITY AND ASSETS
+
+Use the three provided image assets:
+
+1. Easwari Engineering College logo.
+2. Department of Information Technology Student Association logo.
+3. PINNACLE logo.
+
+These are official brand assets. Use the actual uploaded images rather than recreating them with text or replacing them with generic icons.
+
+Asset placement:
+
+- College logo: appropriate branding area, footer and introductory screen.
+- IT Student Association logo: About section and footer.
+- PINNACLE logo: introductory loader, navbar and hero section.
+
+Maintain the original aspect ratios. Never stretch, distort, crop important logo details or alter their original designs.
+
+The PINNACLE logo should be a major visual identity element.
+
+# 3. VISUAL DIRECTION
+
+## Theme: FUTURISTIC BLACK × GOLD TECHNOLOGY EXPERIENCE
+
+The entire website must follow this colour system consistently.
+
+Primary background: #0A0A0A  
+Secondary background: #161616  
+Primary accent: #F5B800  
+Secondary accent: #FFD54A  
+Primary text: #F5F5F5  
+Muted text: #A8A8A8  
+Borders: #2C2C2C  
+Gold glow: rgba(245,184,0,0.35)
+
+Golden yellow must be the signature colour.
+
+Use:
+- Subtle golden gradients.
+- Glowing circuit patterns.
+- Animated golden particles.
+- Fine technical grid lines.
+- Abstract digital network elements.
+- Elegant metallic gold highlights.
+- Dark glass panels where appropriate.
+- Controlled light effects.
+- Depth through shadows and layered elements.
+
+Avoid:
+- Excessive yellow backgrounds.
+- Random purple, blue or pink accents.
+- Too much glassmorphism.
+- Generic rounded-card layouts everywhere.
+- Excessive gradients.
+- Unnecessary decorative elements.
+- Cheap-looking neon effects.
+
+The website must look premium, not overcrowded.
+
+## Typography
+
+Use a distinctive typography combination:
+
+- Large futuristic display typography for PINNACLE'27.
+- Modern geometric sans-serif for section headings.
+- Clean, readable typography for descriptions.
+- Monospaced typography for technical labels, counters and metadata.
+
+Suggested fonts:
+- Space Grotesk
+- Sora
+- Orbitron (use selectively)
+- Inter
+
+Create a strong typography hierarchy with oversized headlines, intentional letter spacing and dramatic text compositions.
+
+---
+
+# 4. OVERALL WEBSITE EXPERIENCE
+
+Build the following main navigation:
+
+HOME | ABOUT | HACKATHON | EVENTS | CONTACT
+
+The Events navigation should have a dropdown containing:
+
+- Technical
+- Playground
+- Fiesta
+- Title Event
+- Online
+
+Navbar requirements:
+
+- Fixed or sticky navigation.
+- Transparent appearance initially.
+- Dark background with subtle border after scrolling.
+- Smooth active-link indicators.
+- Animated underline on hover.
+- Functional dropdown navigation.
+- Responsive mobile navigation.
+- Animated hamburger-to-close transformation.
+- Smooth section navigation.
+
+Include a thin golden scroll-progress indicator at the top of the page.
+
+---
+
+# 5. CINEMATIC INTRO LOADER
+
+Create a memorable opening experience when the user visits the website.
+
+Duration: Approximately 2.4 seconds.
+
+Animation sequence:
+
+1. Full-screen black background.
+2. PINNACLE logo smoothly appears in the centre.
+3. A golden circular ring draws around the logo.
+4. Golden particles or light streaks move around the logo.
+5. PINNACLE'27 reveals letter by letter.
+6. The tagline appears in three stages:
+
+   INNOVATE.
+   COMPETE.
+   CONQUER.
+
+7. The screen splits into two halves and slides away, revealing the homepage.
+
+Use smooth easing, elegant timing and subtle glow effects.
+
+Play the introduction once per session, provide a skip option and respect reduced-motion preferences.
+
+Do not make the intro unnecessarily long.
+
+---
+
+# 6. HOME PAGE — THE MAIN EXPERIENCE
+
+This is the most important section.
+
+The first screen must immediately impress visitors.
+
+## Hero section
+
+Create a full-screen cinematic hero.
+
+Main content:
+
+PINNACLE'27
+
+INTERNATIONAL LEVEL SYMPOSIUM
+
+INNOVATE. COMPETE. CONQUER.
+
+Supporting text:
+
+"Join Pinnacle'27 and explore our wide range of technical, playground, fiesta, title and online events. Whether you code, design, play, debate or create, there is a stage waiting for you."
+
+Buttons:
+- EXPLORE EVENTS
+- REGISTER NOW
+
+Visual direction:
+
+Do not create a simple centered heading with a plain gradient background.
+
+Create a visually interesting composition with:
+
+- Large PINNACLE'27 typography.
+- The actual Pinnacle logo.
+- A custom animated golden technology illustration or abstract 3D visual.
+- Floating particles.
+- Digital circuit connections.
+- Subtle perspective movement.
+- Ambient golden light.
+- Animated background grid.
+- Depth and layered visual elements.
+
+Use a visually balanced composition with a strong focal point.
+
+The hero should feel like the opening scene of a futuristic technology event.
+
+## Interactive hero elements
+
+- Mouse movement should create subtle parallax movement.
+- Background particles should respond subtly to pointer movement.
+- Main typography should have an elegant reveal animation.
+- Buttons should have magnetic hover effects.
+- Gold highlights should react to interaction.
+- Include a subtle scroll-down indicator.
+
+Ensure effects remain smooth and do not affect usability.
+
+---
+
+# 7. WELCOME SECTION
+
+Heading:
+
+WELCOME TO PINNACLE'27
+
+Content:
+
+"Pinnacle'27 is the flagship symposium of the Department of Information Technology at Easwari Engineering College. It brings students together for a celebration of technology, talent and teamwork. Across 22 events in five categories, participants solve problems, build ideas, play on the field, perform on stage and compete online, all in one symposium."
+
+Design this as an editorial-style section with a bold headline, carefully structured text and a distinctive visual composition.
+
+Add animated statistics:
+
+22 EVENTS  
+5 CATEGORIES  
+8-HOUR HACKATHON
+
+Numbers should animate when they enter the viewport.
+
+---
+
+# 8. FIVE EVENT CATEGORIES
+
+Create a visually exciting section titled:
+
+FIVE CATEGORIES. ONE SYMPOSIUM.
+
+The five categories are:
+
+1. TECHNICAL — 10 EVENTS
+2. PLAYGROUND — 3 EVENTS
+3. FIESTA — 4 EVENTS
+4. TITLE EVENT — 1 EVENT
+5. ONLINE — 4 EVENTS
+
+Each category should have a distinctive visual treatment while maintaining the same brand identity.
+
+Suggested visual directions:
+
+TECHNICAL:
+Digital circuitry, coding interfaces, AI-inspired visuals, futuristic technology.
+
+PLAYGROUND:
+Dynamic sports-inspired imagery, motion trails and energetic compositions.
+
+FIESTA:
+Creative abstract graphics, playful compositions and vibrant visual energy using the gold palette.
+
+TITLE EVENT:
+Prestigious championship aesthetic with a spotlight and premium typography.
+
+ONLINE:
+Gaming-inspired digital environments, screens and creative media visuals.
+
+Interaction:
+
+- Cards should respond to mouse movement.
+- Use subtle 3D tilt effects.
+- Hover reveals additional information.
+- Animated borders and golden highlights.
+- Smooth transitions when entering a category.
+- Each category should navigate to its respective event page.
+
+Do not use five identical cards with different icons.
+
+---
+
+# 9. WHY TAKE PART SECTION
+
+Heading:
+
+WHY BE PART OF PINNACLE'27?
+
+Four themes:
+
+COMPETE
+Test your skills against the best from other colleges, solo or with your team.
+
+LEARN
+Every event rewards real technical thinking, creativity or quick decision-making.
+
+SHOWCASE
+Present your ideas, prototypes and research papers before a panel.
+
+CELEBRATE
+Meet new people and enjoy a symposium built around fun as much as competition.
+
+Present these as four creatively arranged visual elements with animated icons and scroll-triggered reveals.
+
+---
+
+# 10. ABOUT PAGE
+
+Create a separate About page or a clearly accessible About section.
+
+Include:
+
+## About Pinnacle'27
+
+"Pinnacle'27 is the International Level Technical Symposium organised by the Department of Information Technology, Easwari Engineering College (Autonomous). It is built for students who want to turn classroom learning into real challenges: writing code against the clock, designing interfaces, cracking ciphers, pitching ideas and competing as a team. Alongside the technical contests, the symposium also has sports, entertainment and online events, so every participant finds something that fits their strengths."
+
+## Innovate. Compete. Conquer.
+
+INNOVATE:
+Bring fresh ideas, prototypes and research to a panel that values originality.
+
+COMPETE:
+Face talented peers in contests judged on accuracy, creativity, teamwork and speed.
+
+CONQUER:
+Take on the unexpected, finish the challenge and earn your place on the podium.
+
+## Department of Information Technology
+
+"The Department of Information Technology at Easwari Engineering College prepares students for careers in software, data and emerging technologies. Pinnacle is its yearly platform where students apply what they learn, lead events, manage teams and welcome participants from other institutions."
+
+## Easwari Engineering College
+
+"Easwari Engineering College is an autonomous institution in Chennai. Its campus hosts Pinnacle'27, giving visitors a welcoming venue for both indoor technical events and outdoor sports."
+
+Use the provided college and association logos in this section.
+
+Design the About section with asymmetric layouts, image reveals, animated dividers and carefully controlled transitions.
+
+Do not invent institutional achievements, accreditations or statistics.
+
+---
+
+# 11. HACKATHON PAGE — DEV ARENA '27 – 1.0
+
+Create a dedicated, exciting hackathon page.
+
+Main heading:
+
+DEV ARENA '27 – 1.0
+
+8-HOUR HACKATHON
+
+Department of Information Technology, Easwari Engineering College
+
+GET READY TO CODE, INNOVATE & COMPETE!
+
+About:
+
+"Dev Arena is an 8-hour, build-it-today hackathon that opens Pinnacle'27 to developers and innovators. Teams take a problem, plan their approach, write real code and present a working solution before the clock runs out. It rewards clear thinking, teamwork and the ability to ship something that works."
+
+Event information:
+
+Format: 8-hour hackathon  
+Date: To be announced  
+Time: To be announced  
+Venue: Easwari Engineering College, Department of Information Technology  
+Highlight: Exciting Cash Prizes  
+Open for: Enthusiastic developers & innovators
+
+Why join:
+
+- Build something real in a single day.
+- Get feedback from judges and mentors.
+- Compete for exciting cash prizes.
+- Meet developers who like building as much as you do.
+
+## Countdown timer
+
+Create a prominent live countdown:
+
+DAYS : HOURS : MINUTES : SECONDS
+
+Requirements:
+
+- Functional countdown using the configured event date and time.
+- Animated number transitions.
+- Golden glow.
+- Flip-style digit animation.
+- Responsive countdown boxes.
+- Display a suitable completed state when the countdown reaches zero.
+
+IMPORTANT: The actual date and time are not confirmed. Make them configurable from one central settings file. Do not invent a date.
+
+## Registration CTA
+
+Button: REGISTER NOW
+
+When registration closes, automatically change the status to:
+
+REGISTRATION CLOSED
+
+Keep the registration URL configurable.
+
+---
+
+# 12. EVENTS PAGE — MOST IMPORTANT FUNCTIONAL SECTION
+
+Create a dedicated Events experience with five categories.
+
+Do not simply show a long list of event cards.
+
+Build a proper interactive event discovery system.
+
+Category navigation:
+
+TECHNICAL | PLAYGROUND | FIESTA | TITLE EVENT | ONLINE
+
+When users select a category, its event content should transition smoothly.
+
+Create a unique visual identity for each category.
+
+Every event card must show:
+
+- Event name.
+- Short description.
+- Team size.
+- Registration fee.
+- Event category.
+- View Details.
+- Register button.
+
+Clicking View Details should open an animated event details modal or dedicated details page.
+
+The modal should include the full event description, team size, fee and any available rules.
+
+Make the modal responsive, accessible and easy to close.
+
+## A. TECHNICAL EVENTS
+
+There are 10 technical events:
+
+1. PromptVerse — Team size: 3 — ₹150 per team.
+2. PixelCraft — Team size: 3 — ₹150 per team.
+3. AlgoBidz — Team size: 3 — ₹150 per team.
+4. Innovate X — Team size: 3 — ₹200 per team.
+5. Code Rewind — Team size: 3 — ₹150 per team.
+6. Syntax Storm — Team size: 3 — ₹150 per team.
+7. Cipher Trail — Team size: 3 — ₹150 per team.
+8. Tech Thesis — Team size: 3 — ₹200 per team.
+9. Crack the Code — Team size: 3 — ₹150 per team.
+10. Brand Mayhem — Team size: 1 — ₹50 per person.
+
+Overview:
+
+"The ten technical events test coding, UI design, AI prompting, cryptography, research and marketing skills. Nine are team events for 3 members and Brand Mayhem is a solo event."
+
+Use the event names and available information accurately. Do not invent detailed rules for these events.
+
+Keep the technical event data structured so detailed descriptions and rules can be added later.
+
+## B. PLAYGROUND EVENTS
+
+### 1. GOALSTORM — FOOTBALL
+
+"Goalstorm is a team football match where squads of 7 players take on each other for the win. Every match follows the rules of the game, and players are expected to show sportsmanship from the first whistle to the last. The match format and duration will be announced by the organizers before the event. The winning team is decided by overall performance and the goals scored."
+
+Team Members: 7  
+Registration Fee: ₹350 per team
+
+### 2. BOUNDARY X — CRICKET
+
+"Boundary X is a team cricket match in which teams of 8 players compete for the title. Teams must follow the rules of the game and maintain fair play throughout the match. The format, number of overs and duration will be announced by the organizers. The winner is decided by the final score and the team's overall performance, so batting, bowling and fielding all count."
+
+Team Members: 8  
+Registration Fee: ₹400 per team
+
+### 3. SMASH SPHERE — BADMINTON
+
+"Smash Sphere is a badminton competition where participants play against each other under the standard rules of badminton. You can enter alone for singles or with a partner for doubles. The match format and scoring system will be announced by the organisers before the event. Participants are judged on their gameplay and performance, and winners are selected on match results."
+
+Team Members: 1 (Singles) / 2 (Doubles)  
+Registration Fee: ₹100 per person for singles / ₹50 per person for doubles
+
+## C. FIESTA EVENTS
+
+### 1. CHROMA QUEST
+
+"Chroma Quest hands participants a green-screen setup and asks them to turn it into an entertaining or creative visual scene. You choose the backgrounds, effects and performance that bring your idea to life. The event is about telling a story on screen with a clever use of the green-screen concept. Participants are evaluated on creativity, coordination, presentation and how effectively they use the green screen."
+
+Team Members: 1  
+Registration Fee: ₹50 per person
+
+### 2. TECH TALKDOWN
+
+"Tech Talkdown is a technical debate in which participants receive technology-related topics and must discuss and defend their viewpoints. Speakers present logical arguments, back them with relevant examples and respond to the opposing side. Staying calm and persuasive under pressure is the key to winning. Judges evaluate technical knowledge, critical thinking, communication skills, confidence and the strength of the arguments."
+
+Team Members: 1  
+Registration Fee: ₹50 per person
+
+### 3. MINDCACHE
+
+"MindCache is a memory challenge inspired by computer memory and data storage. Teams observe, memorise and recall sets of objects, images and sequences within strict time limits. They must spot missing elements, detect changes and rebuild information from partial clues. Rounds get harder with unexpected distractions and changes. Teams are evaluated on memory retention, concentration, observation skills, accuracy and quick thinking."
+
+Team Members: 3  
+Registration Fee: ₹150 per team
+
+### 4. CTRL+ALT+CHAOS
+
+"Ctrl+Alt+Chaos puts teams through physical and logical challenges while the rules keep changing. Expect unexpected rule changes, conflicting instructions and misleading commands that test whether your team can keep its head. Teams must overcome these system disruptions through quick thinking and strong teamwork. Evaluation is based on adaptability, logical reasoning and decision-making."
+
+Team Members: 3  
+Registration Fee: ₹150 per team
+
+## D. TITLE EVENT
+
+### MR/MS PINNACLE'27 — TECHNICAL
+
+"The Title Event crowns the face of the symposium.
+
+Mr/Ms Pinnacle'27 is a multi-round technical competition that tests knowledge, logic, problem-solving and programming skills. Participants move through successive rounds, and each one raises the difficulty. Only those who stay accurate, creative and organised under time pressure reach the final. Evaluation covers accuracy, technical understanding, creativity, time management and overall performance. The winners carry the title of Mr and Ms Pinnacle'27."
+
+Team Members: 1  
+Registration Fee: ₹100 per person
+
+Give this event a prestigious championship-style visual presentation.
+
+## E. ONLINE EVENTS
+
+### 1. DROP ZONE — BGMI
+
+"Drop Zone is an online Battlegrounds Mobile India (BGMI) tournament where players compete against each other for the top spot. Teams register in the format specified by the organisers, and matches are played online. Players join the designated room using the room ID and password provided. Fair play is expected, and hacks, cheats or any unfair practices are strictly prohibited. Winners are decided on overall match performance and points earned."
+
+Team Members: 4  
+Registration Fee: ₹200 per team
+
+### 2. SNAPSTORY
+
+"SnapStory is a photography contest in which participants capture and submit creative photographs on a theme announced by the organisers. Photographs must be original and must not contain copyrighted or previously submitted content. Entries are evaluated on creativity, originality, composition, visual appeal and relevance to the theme. Photographs must be submitted in the specified format before the deadline."
+
+Team Members: 1  
+Registration Fee: ₹50 per person
+
+### 3. REEL RUSH
+
+"Reel Rush asks participants to create and submit an engaging short video on a theme announced by the organisers. Reels must be original, creative and relevant to the theme. You can use editing techniques, transitions, music and visual effects to make your video stand out. Entries are evaluated on creativity, originality, editing, presentation and relevance to the theme, and must be submitted in the specified format before the deadline."
+
+Team Members: 1  
+Registration Fee: ₹50 per person
+
+### 4. BLAZE BATTLE GROUND — FREE FIRE
+
+"Blaze Battle Ground is an online Free Fire tournament where players compete against each other. Teams register in the format specified by the organisers, and matches are played online. Players join the designated room using the room ID and password provided. Fair play is required throughout, and hacks or unfair gameplay methods are strictly prohibited. Winners are decided on match performance and overall points."
+
+Team Members: 4  
+Registration Fee: ₹200 per team
+
+---
+
+# 13. REGISTRATION EXPERIENCE
+
+Every event must have its own registration action and configurable registration URL.
+
+Registration information:
+
+Each registration form asks for:
+
+- Participant or team lead name.
+- Team name.
+- Member names (where applicable).
+- College.
+- Department.
+- Year of study.
+- Email.
+- Phone number.
+- In-game ID for online gaming events, where applicable.
+
+Registration process:
+
+1. Open the Events menu.
+2. Choose a category.
+3. Select the event.
+4. Read the description, team size and fee.
+5. Click Register.
+6. Complete the event-specific form.
+7. Submit and pay the fee.
+
+Spot registration will also be available at the venue.
+
+Create an elegant registration modal or dedicated form experience if actual registration forms are provided.
+
+If external Google Forms are used, connect each event to its correct URL.
+
+Do not create fake payment processing or claim successful registration without a working backend or actual form submission.
+
+Make the registration URLs easy to configure centrally.
+
+---
+
+# 14. CONTACT PAGE
+
+Heading:
+
+GET IN TOUCH
+
+Content:
+
+"Questions about events, registration or the hackathon? Reach out to the symposium team and we will get back to you."
+
+Display configurable contact information:
+
+Symposium Coordinator: [Name, phone, email]  
+HOD / IT: [Name, email]  
+Department: Department of Information Technology  
+College: Easwari Engineering College (Autonomous)  
+Address: [To be confirmed]
+
+Create a premium contact form with:
+
+- Name.
+- Email.
+- Phone number.
+- Subject.
+- Message.
+- Send Message button.
+
+Interactions:
+
+- Animated input focus.
+- Proper form validation.
+- Loading state on submission.
+- Success confirmation only after successful submission.
+- Error feedback if submission fails.
+
+Keep contact details configurable.
+
+---
+
+# 15. FOOTER
+
+Create a visually distinctive footer.
+
+Include:
+
+- PINNACLE'27 logo.
+- Easwari Engineering College logo.
+- IT Student Association logo.
+- Innovate. Compete. Conquer.
+- Quick navigation.
+- Event category links.
+- Contact information.
+- Social media links (configurable).
+- © 2027 Pinnacle. All rights reserved.
+- Department of Information Technology, Easwari Engineering College (Autonomous).
+
+Use a subtle golden animated divider and elegant hover interactions.
+
+---
+
+# 16. ANIMATION AND INTERACTION SYSTEM
+
+Animations are a major priority.
+
+The website should feel alive, but every animation must serve a purpose.
+
+Implement the following:
+
+A. PAGE LOAD
+- Cinematic logo reveal.
+- Letter-by-letter typography animation.
+- Smooth hero entrance.
+- Subtle golden particles.
+
+B. SCROLL ANIMATIONS
+- Section reveal using opacity and transform.
+- Staggered card entrances.
+- Text masking and clipping reveals.
+- Image reveals using clip-path.
+- Parallax on selected background visuals.
+- Animated statistics.
+- Progressive line drawing.
+
+C. HOVER INTERACTIONS
+- Magnetic buttons.
+- 3D card tilt.
+- Golden glow.
+- Animated borders.
+- Arrow movement.
+- Smooth image scaling.
+- Interactive cursor effects where appropriate.
+
+D. PAGE TRANSITIONS
+- Smooth category transitions.
+- Animated modal entrances and exits.
+- Seamless navigation between sections.
+- Consistent transition timing.
+
+E. MICRO-INTERACTIONS
+- Button press feedback.
+- Navigation underline animation.
+- Animated dropdowns.
+- Form focus states.
+- Countdown digit changes.
+- Toast notifications.
+
+Use Framer Motion for component animations.
+
+Use GSAP only where a more advanced timeline or scroll-driven effect genuinely improves the result.
+
+Use CSS for lightweight animations.
+
+Do not introduce heavy animation libraries unnecessarily.
+
+Keep motion smooth and GPU-friendly.
+
+---
+
+# 17. TECHNICAL REQUIREMENTS
+
+Preferred technology stack:
+
+- Next.js with App Router.
+- TypeScript.
+- Tailwind CSS.
+- Framer Motion.
+- GSAP where necessary.
+- Lucide React icons.
+
+Architecture:
+
+- Reusable components.
+- Centralised event data.
+- Centralised configuration for dates, registration links and contact information.
+- Clean component structure.
+- Consistent design tokens.
+- Maintainable code.
+- Semantic HTML.
+
+Create separate reusable components for:
+
+- Navbar.
+- IntroLoader.
+- Hero.
+- AnimatedText.
+- EventCategory.
+- EventCard.
+- EventDetailsModal.
+- CountdownTimer.
+- RegistrationModal.
+- ContactForm.
+- Footer.
+- ScrollProgress.
+
+Store event information in structured data rather than hardcoding the same information throughout the application.
+
+Build functional navigation and interactions.
+
+Do not leave decorative buttons that do nothing.
+
+---
+
+# 18. RESPONSIVENESS
+
+The website must work perfectly on:
+
+- Large desktop screens.
+- Standard laptops.
+- Tablets.
+- Mobile phones.
+
+Mobile requirements:
+
+- Fully responsive navigation.
+- Correct typography scaling.
+- Proper image proportions.
+- Touch-friendly controls.
+- No horizontal overflow.
+- Responsive event grids.
+- Mobile-friendly modals.
+- Optimised animations.
+- No hover-only functionality.
+- Proper spacing and readable content.
+
+Do not simply shrink the desktop layout. Create an intentional mobile experience.
+
+Preserve the same brand identity across every screen size.
+
+---
+
+# 19. PERFORMANCE AND ACCESSIBILITY
+
+- Optimise images and use lazy loading.
+- Avoid unnecessary re-renders.
+- Use transform and opacity for animations wherever possible.
+- Avoid excessive particle counts.
+- Respect prefers-reduced-motion.
+- Ensure sufficient text contrast.
+- Use accessible navigation.
+- Support keyboard interactions.
+- Add meaningful alt text to official logos.
+- Ensure modal focus management.
+- Test on mid-range Android devices.
+- Maintain smooth scrolling and interaction performance.
+
+The intro loader must never prevent visitors from accessing the website.
+
+---
+
+# 20. IMPORTANT CONTENT AND ACCURACY RULES
+
+Use the supplied PINNACLE'27 Website Content PDF as the source of truth.
+
+Do not rewrite event names, fees, team sizes or descriptions.
+
+Do not invent:
+- Symposium dates.
+- Event timings.
+- Hackathon timings.
+- Coordinator names.
+- Phone numbers.
+- Email addresses.
+- Registration URLs.
+- Payment methods.
+- Venue address.
+- Unconfirmed achievements.
+
+Where details are not confirmed, display an appropriate configurable placeholder or a clear "To Be Announced" label.
+
+The content PDF describes the website's five main areas: Home, About, Hackathon, Events and Contact.
+
+Preserve all five event categories and all 22 events.
+
+The separate detailed technical event information can be integrated later when supplied.
+
+---
+
+# 21. CREATIVE DIRECTION — PUSH THE QUALITY
+
+Before implementing, think like a creative director.
+
+Do not settle for the first obvious layout.
+
+Explore a strong visual direction that makes PINNACLE'27 recognisable.
+
+The website should combine:
+
+- Cinematic presentation.
+- Futuristic technology aesthetics.
+- Premium event branding.
+- Editorial typography.
+- Interactive event discovery.
+- Meaningful motion design.
+- Smooth user experience.
+
+Use creative compositions instead of repeating the same card design in every section.
+
+Make the home page visually rich, while keeping inner pages intuitive and information-focused.
+
+The design should feel custom-built for PINNACLE'27, not like a template with a different logo.
+
+---
+
+# 22. FINAL QUALITY REVIEW
+
+After building the complete website, act as an extremely critical creative director and review your own work.
+
+Ask:
+
+1. Does the first screen immediately create excitement?
+2. Does PINNACLE'27 have a memorable visual identity?
+3. Are the official logos used correctly?
+4. Does the black-and-gold colour system feel premium?
+5. Are the animations creative and smooth?
+6. Does the site feel interactive rather than static?
+7. Are the five event categories easy to explore?
+8. Are all 22 events present with accurate information?
+9. Do all registration actions work correctly?
+10. Is the hackathon countdown functional once configured?
+11. Is the mobile experience equally polished?
+12. Are there any broken links, empty buttons or unfinished sections?
+13. Is the website performant on mobile devices?
+14. Does the final output look like a professionally designed international-level symposium website?
+
+Fix every issue you identify.
+
+Do not stop after generating the homepage. Complete the entire website and test all major interactions.
+
+**FINAL GOAL:**
+
+Build a website that makes students excited to attend PINNACLE'27 even before they reach the event venue.
+
+It should communicate one feeling:
+
+**INNOVATE. COMPETE. CONQUER.**
+
+Make PINNACLE'27 unforgettable.
