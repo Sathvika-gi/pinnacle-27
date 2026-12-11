@@ -3,10 +3,12 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { BRAND_ASSETS, SYMPOSIUM_CONFIG } from '../config/symposium';
 import { MagneticButton } from './MagneticButton';
+import { IntroStage } from './IntroLoader';
 import { PageRoute, EventCategoryId } from '../types';
 
 interface HeroProps {
   ready: boolean;
+  introStage: IntroStage;
   onExploreEvents: () => void;
   onQuickRegister: () => void;
   onNavigate: (route: PageRoute, category?: EventCategoryId) => void;
@@ -21,12 +23,18 @@ interface Particle {
   alpha: number;
 }
 
-export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
+export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: HeroProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const pointerRef = useRef({ x: 0.5, y: 0.5, active: false });
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, px: 0, py: 0 });
   const prefersReduced = useReducedMotion();
+  const introHandledRef = useRef(introStage !== 'done');
+  if (introStage !== 'done') {
+    introHandledRef.current = true;
+  }
+  const skipMotionInitial = Boolean(prefersReduced || introHandledRef.current);
+  const isIntroBlank = introStage === 'intro' || introStage === 'impact';
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -151,6 +159,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
   return (
     <section
       ref={heroRef}
+      data-intro-blank={isIntroBlank ? 'true' : undefined}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className="relative min-h-[100dvh] flex items-center pt-18 pb-16 sm:pt-24 sm:pb-20 overflow-hidden bg-[#0A0A0A]"
@@ -158,7 +167,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
       {/* Technical Grid Layer */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-tech-grid opacity-60 pointer-events-none"
+        className="intro-fade-layer absolute inset-0 bg-tech-grid opacity-60 pointer-events-none"
         style={{
           transform: prefersReduced
             ? undefined
@@ -170,7 +179,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
       {/* Ambient Golden Stage Beams */}
       <div
         aria-hidden="true"
-        className="absolute -top-24 right-[-15%] w-[360px] h-[360px] sm:w-[640px] sm:h-[640px] rounded-full pointer-events-none animate-ambient-drift"
+        className="intro-fade-layer absolute -top-24 right-[-15%] w-[360px] h-[360px] sm:w-[640px] sm:h-[640px] rounded-full pointer-events-none animate-ambient-drift"
         style={{
           background:
             'radial-gradient(circle, rgba(245,184,0,0.22) 0%, rgba(255,213,74,0.06) 45%, transparent 72%)',
@@ -178,7 +187,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
       />
       <div
         aria-hidden="true"
-        className="absolute -bottom-32 -left-20 w-[300px] h-[300px] sm:w-[520px] sm:h-[520px] rounded-full pointer-events-none"
+        className="intro-fade-layer absolute -bottom-32 -left-20 w-[300px] h-[300px] sm:w-[520px] sm:h-[520px] rounded-full pointer-events-none"
         style={{
           background:
             'radial-gradient(circle, rgba(245,184,0,0.14) 0%, transparent 68%)',
@@ -189,7 +198,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full pointer-events-none"
+        className="intro-fade-layer absolute inset-0 w-full h-full pointer-events-none"
       />
 
       {/* Bottom fade vignette */}
@@ -202,7 +211,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-8 items-center">
           {/* Visual Centerpiece: Shows FIRST on mobile for immediate brand impact, RIGHT on desktop */}
           <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.92 }}
+            initial={skipMotionInitial ? false : { opacity: 0, scale: 0.92 }}
             animate={ready ? { opacity: 1, scale: 1 } : {}}
             transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             className="order-1 lg:order-2 lg:col-span-5 flex flex-col items-center justify-center"
@@ -219,7 +228,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
               {/* Radial spotlight aura */}
               <div
                 aria-hidden="true"
-                className="absolute inset-4 sm:inset-8 rounded-full blur-2xl"
+                className="intro-fade-layer absolute inset-4 sm:inset-8 rounded-full blur-2xl"
                 style={{
                   background:
                     'radial-gradient(circle, rgba(245,184,0,0.28) 0%, rgba(245,184,0,0.04) 60%, transparent 76%)',
@@ -229,7 +238,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
               {/* Layered Futuristic Orbital & Hex Circuitry SVG */}
               <svg
                 viewBox="0 0 400 400"
-                className="absolute inset-0 w-full h-full pointer-events-none"
+                className="intro-fade-layer absolute inset-0 w-full h-full pointer-events-none"
                 aria-hidden="true"
               >
                 <circle
@@ -316,6 +325,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
 
               {/* Center Official PINNACLE Logo Pedestal */}
               <div
+                id="hero-pedestal"
                 className="relative z-10 w-32 h-32 sm:w-48 sm:h-48 lg:w-56 lg:h-56 rounded-full bg-[#161616]/95 border border-[#F5B800]/30 flex items-center justify-center p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(245,184,0,0.16)]"
                 style={{
                   transform: prefersReduced
@@ -328,12 +338,13 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
                   src={BRAND_ASSETS.pinnacleLogo}
                   alt="Pinnacle 27 official emblem"
                   className="w-full h-full object-contain drop-shadow-[0_0_24px_rgba(245,184,0,0.35)]"
+                  style={{scale: "1.3"}}
                 />
               </div>
             </div>
 
             {/* Official College Lockup beneath core (desktop & tablet) */}
-            <div className="hidden sm:flex mt-5 items-center justify-center opacity-90">
+            <div data-intro-reveal className="hidden sm:flex mt-5 items-center justify-center opacity-90">
               <img
                 src={BRAND_ASSETS.collegeLogo}
                 alt="Easwari Engineering College Autonomous Chennai"
@@ -345,7 +356,8 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
           {/* Editorial Content Column: Thumb-reachable CTAs on mobile, Left on desktop */}
           <div className="order-2 lg:order-1 lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
             <motion.p
-              initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+              data-intro-reveal
+              initial={skipMotionInitial ? false : { opacity: 0, y: 14 }}
               animate={ready ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               className="font-mono-tech text-[11px] sm:text-[13px] tracking-[0.12em] sm:tracking-[0.14em] text-[#A8A8A8]"
@@ -356,8 +368,10 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
             </motion.p>
 
             <motion.h1
+              data-intro-reveal
+              data-intro-scramble
               initial={
-                prefersReduced ? false : { opacity: 0, y: 24, filter: 'blur(8px)' }
+                skipMotionInitial ? false : { opacity: 0, y: 24, filter: 'blur(8px)' }
               }
               animate={
                 ready ? { opacity: 1, y: 0, filter: 'blur(0px)' } : {}
@@ -370,7 +384,8 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
             </motion.h1>
 
             <motion.div
-              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              data-intro-reveal
+              initial={skipMotionInitial ? false : { opacity: 0, y: 16 }}
               animate={ready ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
               className="space-y-1.5 sm:space-y-2"
@@ -378,13 +393,17 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
               <h2 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#F5F5F5] tracking-tight">
                 {SYMPOSIUM_CONFIG.subtitle}
               </h2>
-              <p className="font-mono-tech text-xs sm:text-base tracking-[0.2em] uppercase text-[#F5B800]">
+              <p
+                data-intro-scramble
+                className="font-mono-tech text-xs sm:text-base tracking-[0.2em] uppercase text-[#F5B800]"
+              >
                 {SYMPOSIUM_CONFIG.tagline}
               </p>
             </motion.div>
 
             <motion.p
-              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              data-intro-reveal
+              initial={skipMotionInitial ? false : { opacity: 0, y: 16 }}
               animate={ready ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.6, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
               className="text-sm sm:text-lg text-[#A8A8A8] leading-relaxed max-w-2xl mx-auto lg:mx-0"
@@ -396,7 +415,8 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
 
             {/* Primary Actions — Full-width thumb-friendly grid on mobile, inline on desktop */}
             <motion.div
-              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              data-intro-reveal
+              initial={skipMotionInitial ? false : { opacity: 0, y: 16 }}
               animate={ready ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.55, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4"
@@ -420,7 +440,8 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
 
             {/* Clean Unboxed Key Metadata */}
             <motion.div
-              initial={prefersReduced ? false : { opacity: 0 }}
+              data-intro-reveal
+              initial={skipMotionInitial ? false : { opacity: 0 }}
               animate={ready ? { opacity: 1 } : {}}
               transition={{ duration: 0.6, delay: 0.44 }}
               className="pt-4 border-t border-[#2C2C2C]/80 flex flex-wrap items-center justify-center lg:justify-start gap-x-3 sm:gap-x-6 gap-y-1.5 text-[11px] sm:text-sm text-[#A8A8A8] font-mono-tech"
@@ -441,7 +462,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
             </motion.div>
 
             {/* Mobile College Logo Lockup */}
-            <div className="sm:hidden pt-3 flex items-center justify-center opacity-85">
+            <div data-intro-reveal className="sm:hidden pt-3 flex items-center justify-center opacity-85">
               <img
                 src={BRAND_ASSETS.collegeLogo}
                 alt="Easwari Engineering College Autonomous Chennai"
@@ -457,7 +478,7 @@ export function Hero({ ready, onExploreEvents, onQuickRegister }: HeroProps) {
         type="button"
         onClick={scrollToWelcome}
         aria-label="Scroll down to Welcome section"
-        className="hidden sm:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex-col items-center gap-1.5 text-xs font-mono-tech tracking-widest text-[#A8A8A8] hover:text-[#F5B800] transition-colors"
+        className="intro-fade-layer hidden sm:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex-col items-center gap-1.5 text-xs font-mono-tech tracking-widest text-[#A8A8A8] hover:text-[#F5B800] transition-colors"
       >
         <span>Scroll</span>
         <ChevronDown className="w-4 h-4 animate-bounce text-[#F5B800]" />

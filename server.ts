@@ -43,6 +43,7 @@ interface RegistrationRecord {
 const dataDir = path.join(__dirname, 'data');
 const contactsFile = path.join(dataDir, 'contacts.json');
 const registrationsFile = path.join(dataDir, 'registrations.json');
+const timelineFile = path.join(__dirname, 'src', 'pinnacle-timeline.json');
 
 function appendJsonRecord<T>(filePath: string, record: T): void {
   if (!fs.existsSync(dataDir)) {
@@ -71,6 +72,35 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   });
+
+  if (!isProd) {
+    app.get('/api/timeline', (_req, res) => {
+      try {
+        if (!fs.existsSync(timelineFile)) {
+          res.status(404).json({ ok: false, error: 'Timeline JSON not found.' });
+          return;
+        }
+        const raw = fs.readFileSync(timelineFile, 'utf-8');
+        res.type('application/json').send(raw);
+      } catch {
+        res.status(500).json({ ok: false, error: 'Unable to read timeline JSON.' });
+      }
+    });
+
+    app.post('/api/timeline', (req, res) => {
+      const body = req.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        res.status(400).json({ ok: false, error: 'Invalid timeline JSON payload.' });
+        return;
+      }
+      try {
+        fs.writeFileSync(timelineFile, JSON.stringify(body, null, 1), 'utf-8');
+        res.json({ ok: true, message: 'Saved to src/pinnacle-timeline.json' });
+      } catch {
+        res.status(500).json({ ok: false, error: 'Unable to write src/pinnacle-timeline.json.' });
+      }
+    });
+  }
 
   app.post('/api/contact', (req, res) => {
     const { name, email, phone, subject, message } = req.body ?? {};

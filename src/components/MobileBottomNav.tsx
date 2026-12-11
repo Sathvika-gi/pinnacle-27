@@ -4,6 +4,7 @@ import { PageRoute, EventCategoryId } from '../types';
 interface MobileBottomNavProps {
   activeRoute: PageRoute;
   onNavigate: (route: PageRoute, category?: EventCategoryId) => void;
+  introHidden?: boolean;
 }
 
 const MOBILE_TABS: { id: PageRoute; label: string; icon: typeof Home }[] = [
@@ -14,11 +15,17 @@ const MOBILE_TABS: { id: PageRoute; label: string; icon: typeof Home }[] = [
   { id: 'contact', label: 'Contact', icon: Mail },
 ];
 
-export function MobileBottomNav({ activeRoute, onNavigate }: MobileBottomNavProps) {
+export function MobileBottomNav({
+  activeRoute,
+  onNavigate,
+  introHidden = false,
+}: MobileBottomNavProps) {
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-[88] bg-[#161616]/95 backdrop-blur-md border-t border-[#2C2C2C] pb-safe shadow-[0_-8px_30px_rgba(0,0,0,0.65)]"
+      className={`md:hidden fixed bottom-0 left-0 right-0 z-[88] bg-[#161616]/95 backdrop-blur-md border-t border-[#2C2C2C] pb-safe shadow-[0_-8px_30px_rgba(0,0,0,0.65)] transition-opacity duration-700 ${
+        introHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
     >
       <div className="grid grid-cols-5 h-14 items-center">
         {MOBILE_TABS.map((tab) => {
