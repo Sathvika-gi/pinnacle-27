@@ -136,7 +136,7 @@ export function ContactForm({ onSuccessToast, onErrorToast }: ContactFormProps) 
           <p className="font-mono-tech text-xs tracking-[0.2em] uppercase text-[#F5B800]">
             Contact Us
           </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F5]">
+          <h1 className="font-montserrat-black text-3xl sm:text-5xl font-black tracking-tight text-[#F5F5F5]">
             {c.heading}
           </h1>
           <p className="text-sm sm:text-base text-[#A8A8A8] leading-relaxed">

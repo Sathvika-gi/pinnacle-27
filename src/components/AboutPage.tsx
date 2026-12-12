@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, User } from 'lucide-react';
 import { BRAND_ASSETS } from '../config/symposium';
 import { AnimatedText } from './AnimatedText';
 import { MagneticButton } from './MagneticButton';
@@ -23,6 +23,34 @@ export function AboutPage({ onExploreEvents }: AboutPageProps) {
     {
       word: 'CONQUER',
       text: 'Take on the unexpected, finish the challenge and earn your place on the podium.',
+    },
+  ];
+
+  const hod = {
+    role: 'Head of the Department',
+    name: 'Dr. / Prof. Name (To be updated)',
+    designation: 'Professor & Head, Department of Information Technology',
+    about:
+      'Add a short note about the Head of the Department, their vision for the Department of Information Technology, and their message for Pinnacle’27 participants.',
+    photoUrl: null as string | null,
+  };
+
+  const clubCoordinators = [
+    {
+      role: 'Club Coordinator 01',
+      name: 'Coordinator Name (To be updated)',
+      designation: 'IT Student Association · Club Coordinator',
+      about:
+        'Add a short bio about the coordinator, their role in organizing Pinnacle’27, and their contributions to the IT Student Association.',
+      photoUrl: null as string | null,
+    },
+    {
+      role: 'Club Coordinator 02',
+      name: 'Coordinator Name (To be updated)',
+      designation: 'IT Student Association · Club Coordinator',
+      about:
+        'Add a short bio about the coordinator, their role in organizing Pinnacle’27, and their contributions to the IT Student Association.',
+      photoUrl: null as string | null,
     },
   ];
 
@@ -255,6 +283,133 @@ export function AboutPage({ onExploreEvents }: AboutPageProps) {
               />
             </div>
           </motion.div>
+        </section>
+
+        {/* HOD & Club Coordinators */}
+        <section className="border-t border-[#2C2C2C] pt-12 sm:pt-16 space-y-8 sm:space-y-10">
+          <div>
+            <AnimatedText
+              as="p"
+              className="font-mono-tech text-xs tracking-[0.2em] uppercase text-[#F5B800] mb-2"
+            >
+              Leadership &amp; Coordination
+            </AnimatedText>
+            <AnimatedText
+              as="h2"
+              className="font-display text-2xl sm:text-4xl font-extrabold text-[#F5F5F5]"
+            >
+              HOD &amp; Club Coordinators
+            </AnimatedText>
+          </div>
+
+          {/* HOD (1 Photo) */}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="relative rounded-2xl border border-[#2C2C2C] bg-[#161616] p-6 sm:p-10 overflow-hidden"
+          >
+            <motion.div
+              initial={prefersReduced ? false : { scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute top-0 left-0 right-0 h-[2px] bg-[#F5B800] origin-left"
+            />
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 sm:gap-8">
+              <div className="w-32 h-36 sm:w-40 sm:h-44 rounded-xl border border-dashed border-[#F5B800]/50 bg-[#0A0A0A] shrink-0 overflow-hidden flex flex-col items-center justify-center gap-2 text-[#A8A8A8]">
+                {hod.photoUrl ? (
+                  <img
+                    src={hod.photoUrl}
+                    alt={hod.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <>
+                    <User className="w-8 h-8 text-[#F5B800]/70" />
+                    <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]">
+                      HOD Photo
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                <p className="font-mono-tech text-xs tracking-[0.18em] uppercase text-[#F5B800]">
+                  {hod.role}
+                </p>
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#F5F5F5]">
+                  {hod.name}
+                </h3>
+                <p className="text-xs font-mono-tech text-[#A8A8A8]">
+                  {hod.designation}
+                </p>
+                <p className="text-sm sm:text-base text-[#A8A8A8] leading-relaxed pt-1">
+                  {hod.about}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Club Coordinators (2 Photos) */}
+          <div className="space-y-4">
+            <p className="font-mono-tech text-xs tracking-[0.18em] uppercase text-[#F5B800]">
+              Club Coordinators
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {clubCoordinators.map((coord, idx) => (
+                <motion.div
+                  key={coord.role}
+                  initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.5,
+                    delay: idx * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="relative rounded-2xl border border-[#2C2C2C] bg-[#161616] p-6 sm:p-8 overflow-hidden"
+                >
+                  <div className="flex flex-col sm:flex-row items-start gap-5 sm:gap-6">
+                    <div className="w-28 h-32 sm:w-32 sm:h-36 rounded-xl border border-dashed border-[#F5B800]/45 bg-[#0A0A0A] shrink-0 overflow-hidden flex flex-col items-center justify-center gap-2 text-[#A8A8A8]">
+                      {coord.photoUrl ? (
+                        <img
+                          src={coord.photoUrl}
+                          alt={coord.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <>
+                          <User className="w-7 h-7 text-[#F5B800]/70" />
+                          <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]">
+                            Photo {idx + 1}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="font-mono-tech text-xs tracking-[0.16em] uppercase text-[#F5B800]">
+                        {coord.role}
+                      </p>
+                      <h3 className="font-display text-lg sm:text-xl font-bold text-[#F5F5F5]">
+                        {coord.name}
+                      </h3>
+                      <p className="text-xs font-mono-tech text-[#A8A8A8]">
+                        {coord.designation}
+                      </p>
+                      <p className="text-sm text-[#A8A8A8] leading-relaxed pt-1">
+                        {coord.about}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
         </section>
 
         {/* What to Expect (2-col on mobile, 4-col on desktop) */}

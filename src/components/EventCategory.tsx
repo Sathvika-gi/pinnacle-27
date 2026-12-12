@@ -18,20 +18,21 @@ function CategoryVisual({ id }: { id: EventCategoryId }) {
           aria-hidden="true"
           className="absolute right-0 bottom-0 w-56 sm:w-72 h-36 sm:h-44 opacity-35 group-hover:opacity-70 transition-opacity duration-350 pointer-events-none"
         >
-          <g stroke="#F5B800" strokeWidth="1.15" fill="none">
-            <path d="M20 150 H110 L135 125 H220 L250 95 H305" />
-            <path d="M60 170 H145 L170 145 H280" />
-            <path d="M120 40 H190 L215 65 H295" />
-            <path d="M165 95 H235 L255 75 H310" />
-            <rect x="125" y="75" width="38" height="38" rx="4" strokeWidth="1.4" />
-            <path d="M138 89 L132 94 L138 99" />
-            <path d="M150 89 L156 94 L150 99" />
+          <g stroke="#F5B800" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Laptop screen lid & inner bezel */}
+            <rect x="130" y="36" width="150" height="88" rx="6" />
+            <rect x="138" y="44" width="134" height="72" rx="3" opacity="0.65" />
+            {/* Minimal code lines on screen */}
+            <path d="M152 63 H198 M152 75 H236 M152 87 H216 M152 99 H184" opacity="0.6" />
+            <path d="M240 92 L250 99 L240 106" opacity="0.75" />
+            {/* Slim laptop base */}
+            <path d="M120 124 H290 L297 134 Q298 138 292 138 H118 Q112 138 113 134 Z" />
+            <line x1="186" y1="129" x2="224" y2="129" opacity="0.65" />
           </g>
           <g fill="#FFD54A">
-            <circle cx="110" cy="150" r="3" />
-            <circle cx="250" cy="95" r="3" />
-            <circle cx="190" cy="40" r="3" />
-            <circle cx="280" cy="145" r="3" />
+            <circle cx="205" cy="40" r="1.5" />
+            <circle cx="156" cy="54" r="2" opacity="0.8" />
+            <circle cx="164" cy="54" r="2" opacity="0.55" />
           </g>
         </svg>
       );
@@ -60,10 +61,22 @@ function CategoryVisual({ id }: { id: EventCategoryId }) {
           aria-hidden="true"
           className="absolute right-0 bottom-0 w-52 sm:w-60 h-36 sm:h-44 opacity-35 group-hover:opacity-70 transition-opacity duration-350 pointer-events-none"
         >
-          <g stroke="#FFD54A" strokeWidth="1.25" fill="none">
-            <polygon points="185,28 242,135 128,135" />
-            <polygon points="205,58 250,148 158,148" stroke="#F5B800" opacity="0.7" />
-            <path d="M20 135 C 65 85, 95 160, 145 110 C 180 75, 210 130, 250 95" />
+          <g stroke="#F5B800" strokeWidth="1.25" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Clapperboard slate */}
+            <rect x="108" y="72" width="116" height="66" rx="5" />
+            <line x1="108" y1="88" x2="224" y2="88" opacity="0.7" />
+            {/* Angled clapper arm */}
+            <path d="M106 67 L220 48 L223 61 L109 80 Z" />
+            <line x1="132" y1="63" x2="140" y2="75" opacity="0.7" />
+            <line x1="162" y1="58" x2="170" y2="70" opacity="0.7" />
+            <line x1="192" y1="53" x2="200" y2="65" opacity="0.7" />
+            {/* Play symbol inside slate */}
+            <polygon points="158,101 158,123 178,112" opacity="0.75" />
+          </g>
+          <g fill="#FFD54A">
+            <path d="M84 78 L86.5 84 L92.5 86.5 L86.5 89 L84 95 L81.5 89 L75.5 86.5 L81.5 84 Z" opacity="0.85" />
+            <path d="M236 62 L238 67 L243 69 L238 71 L236 76 L234 71 L229 69 L234 67 Z" opacity="0.75" />
+            <circle cx="238" cy="118" r="2.2" opacity="0.65" />
           </g>
         </svg>
       );

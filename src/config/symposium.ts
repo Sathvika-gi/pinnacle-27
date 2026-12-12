@@ -96,8 +96,18 @@ export const SYMPOSIUM_CONFIG = {
   },
 
   socials: [
-    { id: 'instagram', label: 'Instagram', url: null as string | null, note: 'To be confirmed' },
-    { id: 'linkedin', label: 'LinkedIn', url: null as string | null, note: 'To be confirmed' },
+    {
+      id: 'instagram',
+      label: 'Instagram',
+      url: 'https://www.instagram.com/student_association_iteec?cnvx=MW9uYjk3YzBsZ3VkbQ==' as string | null,
+      note: '',
+    },
+    {
+      id: 'linkedin',
+      label: 'LinkedIn',
+      url: 'https://www.linkedin.com/in/departmentofiteec/' as string | null,
+      note: '',
+    },
     { id: 'youtube', label: 'YouTube', url: null as string | null, note: 'To be confirmed' },
   ],
 } as const;

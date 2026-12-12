@@ -59,7 +59,7 @@ PINNACLE'27 is the official web application for the International Level Technica
 - **Update event details, fees, team sizes, or rules:** Edit `ALL_EVENTS` and `EVENT_CATEGORIES` in [src/data/events.ts](./src/data/events.ts).
 - **Set external Google Form registration links:** Update `SYMPOSIUM_CONFIG.eventRegistrationUrls` or `SYMPOSIUM_CONFIG.hackathon.registrationUrl` in [src/config/symposium.ts](./src/config/symposium.ts). When `null`, the app uses the built-in `RegistrationModal` backed by `POST /api/registrations`.
 - **Update hackathon date/countdown or close registration:** Edit `SYMPOSIUM_CONFIG.hackathon` (`targetIsoDate`, `registrationClosed`, `registrationDeadlineIso`) in [src/config/symposium.ts](./src/config/symposium.ts).
-- **Update coordinator, HOD, venue, or social links:** Edit `SYMPOSIUM_CONFIG.contact` and `SYMPOSIUM_CONFIG.socials` in [src/config/symposium.ts](./src/config/symposium.ts).
+- **Update coordinator, HOD, venue, or social links:** Edit `SYMPOSIUM_CONFIG.contact` and `SYMPOSIUM_CONFIG.socials` in [src/config/symposium.ts](./src/config/symposium.ts); update HOD and Club Coordinator bio cards in [src/components/AboutPage.tsx](./src/components/AboutPage.tsx).
 - **Update API validation or storage:** Edit [server.ts](./server.ts) and keep client-side validation in [src/components/RegistrationModal.tsx](./src/components/RegistrationModal.tsx) and [src/components/ContactForm.tsx](./src/components/ContactForm.tsx) synchronized.
 - **Add a new page route:** Add the route union value to `PageRoute` in [src/types.ts](./src/types.ts), update `parseHashRoute` and `navigate` in [src/App.tsx](./src/App.tsx), and add navigation entries in [src/components/Navbar.tsx](./src/components/Navbar.tsx), [src/components/MobileBottomNav.tsx](./src/components/MobileBottomNav.tsx), and [src/components/Footer.tsx](./src/components/Footer.tsx).
 
@@ -70,7 +70,7 @@ PINNACLE'27 is the official web application for the International Level Technica
 1. **Routing:** Uses hash-based SPA routing (`#/`, `#/about`, `#/hackathon`, `#/events/<category>`, `#/contact`) managed in `src/App.tsx`. Do not introduce `BrowserRouter` without updating `server.ts` and all `href="#/..."` links.
 2. **Styling & Theme:**
    - Dark-first palette defined in `src/index.css`: background `#0A0A0A`, surface `#161616`, primary gold `#F5B800`, secondary gold `#FFD54A`, text `#F5F5F5`, muted `#A8A8A8`, border `#2C2C2C`.
-   - Font utility classes: `.font-display` (`Syne`), `.font-tech` (`Orbitron`), `.font-mono-tech` (`JetBrains Mono`), default body (`Plus Jakarta Sans`).
+   - Font utility classes: `.font-display` (`Syne`), `.font-montserrat-black` (`Montserrat` 900), `.font-tech` (`Orbitron`), `.font-mono-tech` (`JetBrains Mono`), default body (`Plus Jakarta Sans`).
    - Mobile bottom navigation (`MobileBottomNav`) is fixed at the bottom on `< md` viewports; keep `pb-24` / `pb-safe` clearance on pages, modals, and footer.
 3. **Motion & Accessibility:**
    - `App.tsx` wraps the tree in `<MotionConfig reducedMotion="user">`.
