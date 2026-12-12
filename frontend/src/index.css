@@ -1,0 +1,310 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0A0A0A;
+  --surface: #161616;
+  --primary: #F5B800;
+  --secondary: #FFD54A;
+  --text: #F5F5F5;
+  --muted: #A8A8A8;
+  --border: #2C2C2C;
+  --glow: rgba(245, 184, 0, 0.35);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-curtain: cubic-bezier(0.77, 0, 0.18, 1);
+  --fast: 180ms;
+  --med: 350ms;
+  --slow: 700ms;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: clip;
+    letter-spacing: 0.005em;
+    -webkit-tap-highlight-color: rgba(245, 184, 0, 0.18);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+}
+
+.font-display {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-montserrat-black {
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 900;
+}
+
+.font-tech {
+  font-family: 'Orbitron', 'Montserrat', sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature gold text gradient */
+.text-gold-gradient {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 52%, #FFF3BA 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Fine technical coordinate grid */
+.bg-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(245, 184, 0, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 184, 0, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@media (min-width: 768px) {
+  .bg-tech-grid {
+    background-size: 64px 64px;
+  }
+}
+
+/* Subtle diagonal carbon weave for contrast sections */
+.bg-carbon-lines {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(245, 184, 0, 0.03) 0px,
+    rgba(245, 184, 0, 0.03) 1px,
+    transparent 1px,
+    transparent 14px
+  );
+}
+
+/* Slow ambient drift for hero backdrop */
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.06);
+    opacity: 0.34;
+  }
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 14s ease-in-out infinite;
+}
+
+/* Subtle light sweep across borders/surfaces */
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-sheen {
+  animation: sheenSweep 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Intro loader exact sequence from Transitions Guide */
+@keyframes introOpenLeft {
+  to {
+    transform: translateX(-101%);
+  }
+}
+
+@keyframes introOpenRight {
+  to {
+    transform: translateX(101%);
+  }
+}
+
+@keyframes introFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes introLogoIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes introRingDraw {
+  0% {
+    stroke-dashoffset: 290;
+    filter: drop-shadow(0 0 0px rgba(245, 184, 0, 0));
+  }
+  75% {
+    stroke-dashoffset: 0;
+    filter: drop-shadow(0 0 10px rgba(245, 184, 0, 0.35));
+  }
+  100% {
+    stroke-dashoffset: 0;
+    filter: drop-shadow(0 0 18px rgba(245, 184, 0, 0.55));
+  }
+}
+
+@keyframes introRise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Nav animated underline */
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  height: 2px;
+  width: 100%;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms var(--ease);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Countdown flip animation */
+@keyframes digitFlip {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  48% {
+    transform: translateY(-38%);
+    opacity: 0;
+  }
+  52% {
+    transform: translateY(38%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.digit-flip {
+  animation: digitFlip 300ms var(--ease);
+}
+
+/* Hackathon CTA gentle glow pulse */
+@keyframes ctaGlowPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 184, 0, 0.35), 0 10px 28px -8px rgba(245, 184, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 26px 2px rgba(245, 184, 0, 0.45), 0 12px 32px -6px rgba(245, 184, 0, 0.55);
+  }
+}
+
+.animate-cta-pulse {
+  animation: ctaGlowPulse 3s ease-in-out infinite;
+}
+
+/* Form error horizontal shake (3 x 6px) */
+@keyframes formShake {
+  0%, 100% { transform: translateX(0); }
+  16% { transform: translateX(-6px); }
+  33% { transform: translateX(6px); }
+  50% { transform: translateX(-6px); }
+  66% { transform: translateX(6px); }
+  83% { transform: translateX(-4px); }
+}
+
+.animate-shake {
+  animation: formShake 400ms var(--ease);
+}
+
+/* Safe area bottom padding helper for mobile bottom dock */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hide scrollbars cleanly on horizontal mobile scrollers while preserving swipe */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom subtle scrollbars for desktop */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0A0A0A;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2C2C2C;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #F5B800;
+}
+
+/* Intro blank state for Hero background & orbital circuitry reveal */
+.intro-fade-layer {
+  transition: opacity 0.8s var(--ease);
+}
+
+[data-intro-blank="true"] .intro-fade-layer {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

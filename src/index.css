@@ -283,6 +283,16 @@
   background: #F5B800;
 }
 
+/* Intro blank state for Hero background & orbital circuitry reveal */
+.intro-fade-layer {
+  transition: opacity 0.8s var(--ease);
+}
+
+[data-intro-blank="true"] .intro-fade-layer {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

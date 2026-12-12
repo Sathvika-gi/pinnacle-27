@@ -9,6 +9,8 @@ interface NavbarProps {
   activeCategory: EventCategoryId;
   onNavigate: (route: PageRoute, category?: EventCategoryId) => void;
   onQuickRegister: () => void;
+  introHidden?: boolean;
+  introNonInteractive?: boolean;
 }
 
 export function Navbar({
@@ -16,6 +18,8 @@ export function Navbar({
   activeCategory,
   onNavigate,
   onQuickRegister,
+  introHidden = false,
+  introNonInteractive = false,
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -93,6 +97,8 @@ export function Navbar({
       {/* Compact 56px mobile top bar, 72px desktop bar */}
       <header
         className={`fixed top-0 left-0 right-0 z-[90] transition-all duration-300 ${
+          introHidden ? 'opacity-0 pointer-events-none' : introNonInteractive ? 'pointer-events-none' : 'opacity-100'
+        } ${
           scrolled
             ? 'bg-[#161616]/94 backdrop-blur-md border-b border-[#2C2C2C] shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
             : 'bg-gradient-to-b from-[#0A0A0A]/85 to-transparent border-b border-transparent'
@@ -101,6 +107,7 @@ export function Navbar({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-[72px] flex items-center justify-between gap-4 md:gap-8">
           {/* Zone 1: Brand Logo + Wordmark */}
           <a
+            data-intro-reveal
             href="#/"
             onClick={(e) => {
               e.preventDefault();
@@ -120,6 +127,7 @@ export function Navbar({
 
           {/* Zone 2: Desktop Navigation Links */}
           <nav
+            data-intro-reveal
             aria-label="Primary Navigation"
             className="hidden md:flex items-center gap-7 lg:gap-9 text-sm font-medium"
           >
@@ -221,7 +229,7 @@ export function Navbar({
           </nav>
 
           {/* Zone 3: Single Primary Action + Mobile Drawer Trigger */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div data-intro-reveal className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onQuickRegister}

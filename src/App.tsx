@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { EventCategoryId, PageRoute, SymposiumEvent, ToastMessage } from './types';
 import { ALL_EVENTS } from './data/events';
-import { IntroLoader } from './components/IntroLoader';
+import { IntroLoader, IntroStage } from './components/IntroLoader';
 import { ScrollProgress } from './components/ScrollProgress';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -52,6 +52,9 @@ export default function App() {
   const [route, setRoute] = useState<PageRoute>(initial.route);
   const [activeCategory, setActiveCategory] = useState<EventCategoryId>(initial.category);
   const [introDone, setIntroDone] = useState(false);
+  const [introStage, setIntroStage] = useState<IntroStage>(
+    initial.route === 'home' ? 'intro' : 'done'
+  );
   const [registeringEvent, setRegisteringEvent] = useState<SymposiumEvent | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -123,17 +126,30 @@ export default function App() {
     navigate('events', 'technical');
   }, [route, activeCategory, handleRegisterEvent, navigate]);
 
+  const handleIntroComplete = useCallback(() => {
+    setIntroDone(true);
+  }, []);
+
+  const introHidden = route === 'home' && introStage === 'intro';
+  const navRevealing = route === 'home' && introStage === 'impact';
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[#0A0A0A] text-[#F5F5F5]">
         <ScrollProgress />
-        <IntroLoader onComplete={() => setIntroDone(true)} />
+        <IntroLoader
+          enabled={route === 'home'}
+          onStageChange={setIntroStage}
+          onComplete={handleIntroComplete}
+        />
 
         <Navbar
           activeRoute={route}
           activeCategory={activeCategory}
           onNavigate={navigate}
           onQuickRegister={handleQuickRegister}
+          introHidden={introHidden}
+          introNonInteractive={introHidden || navRevealing}
         />
 
         <main className="flex-1">
@@ -141,6 +157,7 @@ export default function App() {
             <>
               <Hero
                 ready={introDone}
+                introStage={introStage}
                 onExploreEvents={() => navigate('events', 'technical')}
                 onQuickRegister={() => navigate('events', 'technical')}
                 onNavigate={navigate}
@@ -182,7 +199,11 @@ export default function App() {
 
         <Footer onNavigate={navigate} />
 
-        <MobileBottomNav activeRoute={route} onNavigate={navigate} />
+        <MobileBottomNav
+          activeRoute={route}
+          onNavigate={navigate}
+          introHidden={introHidden || navRevealing}
+        />
 
         <RegistrationModal
           event={registeringEvent}
