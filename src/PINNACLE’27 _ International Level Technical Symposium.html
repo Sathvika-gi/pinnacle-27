@@ -80,8 +80,8 @@ hit.src=EMB;
 const DEF={mode:'lightning',tLogo:2.1,dAsm:3,warpEnd:2.5,warpFade:1.6,flipStart:5.4,flipTurns:1,slamPull:.5,
 warpSpeed:210,warpRamp:1.35,streakLen:.13,streakBright:3.6,warpFov:90,warpTint:'#fff7d6',
 spinStart:1.95,spinLen:3.1,spinTurns:2,spinTilt:.6,shardGlow:0,shardSpread:1.45,
-flashAmt:.25,shockAmp:205,shockSpeed:1550,shockLen:1.9,ringSpeed:1100,shake:34,dockSquash:0,fxCore:'#ffe18c',fxGlow:'#ffaa1e',
-boltCount:10,boltWaves:3,boltLen:.43,boltWidth:2,boltJag:1.1,circuitCount:16,circuitRings:3,circuitWidth:1,
+flashAmt:.25,shockAmp:205,shockSpeed:1550,shockLen:1.9,ringSpeed:1100,ringGlow:1,shake:34,dockSquash:0,fxCore:'#ffe18c',fxGlow:'#ffaa1e',
+boltCount:10,boltWaves:3,boltLen:.43,boltWidth:2,boltJag:1.1,boltGlow:1,circuitCount:16,circuitRings:3,circuitWidth:1,
 impactStart:6.2,impactFxStart:6.2,shockStart:6.2,dockStart:8.1,dockLen:.9,revealGap:.05,revealStart:9.05,itemStagger:.19,
 exposure:1.2,contrast:.95,saturation:1.3,warmth:0,bloom:1.2,bloomThr:.6,bloomRad:1.25,ca:0,vignette:.3,grain:.03,flare:1.3,keyframes:{},
 keyframeCurves:{warp:{type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1},shard:{type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1},spin:{type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1},shock:{type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1},impact:{type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1},dock:{type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1},reveal:{type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1}}};
@@ -175,6 +175,7 @@ renderGL=function(t){
 /* ===================== IMPACT (slam, shockwave, lightning / circuit, dock, page reveal) ===================== */
 function prepImpact(){const rn=seeded(7);
 const W=fx.width=innerWidth,H=fx.height=innerHeight,cx=W/2,cy=H/2,S0=H*(7/(19*1.1547))*Math.min(1,W/H*1.25),bolts=[],circuits=[],ped=$('ped'),pr=ped.getBoundingClientRect();
+const gc=prepImpact.gc||(prepImpact.gc=document.createElement('canvas')),gg=gc.getContext('2d');gc.width=W;gc.height=H;
 const els=R_.filter(e=>e!==ped);R_.forEach(e=>e.style.opacity=0);
 Object.assign(hit.style,{width:S0+'px',height:S0+'px',margin:-S0/2+'px'});
 function bolt(x,y,a,len,w,s){const p=[[x,y]];for(let i=1;i<=16;i++){const b=a+(rn()-.5)*CFG.boltJag;x+=Math.cos(b)*len/16;y+=Math.sin(b)*len/16;p.push([x,y]);if(w>2&&i<12&&rn()<.13)bolt(x,y,a+(rn()-.5)*1.8,len*.3,1.2,s+i*.025)}bolts.push({p,w,s})}
@@ -186,8 +187,9 @@ for(let i=0,n=CFG.circuitCount;i<n;i++){const r=rn(),edge=r<.38?'left':r<.74?'ri
 const LOCK=CFG.dockStart-TI,LOGO_MOVE_START=LOCK,LOGO_MOVE_END=LOGO_MOVE_START+CFG.dockLen,REVEAL_START=CFG.revealStart-TI;
 function originalTextNodes(el){const target=el.matches('h1')?el:el.querySelector('.tag');if(!target)return[];const html=(copy.find(([node])=>node===target)||[])[1]??target.innerHTML,tmp=document.createElement('div');tmp.innerHTML=html;const values=[],live=[],walker=document.createTreeWalker(tmp,NodeFilter.SHOW_TEXT),actual=document.createTreeWalker(target,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode())values.push(n.nodeValue);while(n=actual.nextNode())live.push(n);return live.map((node,i)=>[node,values[i]??node.nodeValue])}
 const items=els.map((el,i)=>({el,s:REVEAL_START+.12+i*CFG.itemStagger,r:el.getBoundingClientRect(),txt:el.matches('h1,.r:has(.tag)')?originalTextNodes(el):[]}));
-const line=(pts,w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke()};
-dI=function(k){hero.classList.toggle('blank',k<=REVEAL_START);fx.style.transform='';g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';
+const strokePts=(ctx,pts,w,c)=>{ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke()};
+const line=(pts,w,c)=>strokePts(g,pts,w,c);
+dI=function(k){hero.classList.toggle('blank',k<=REVEAL_START);fx.style.transform='';g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
 if(k<.6){g.fillStyle='rgba(255,215,120,'+CFG.flashAmt*Math.exp(-k*8)+')';g.fillRect(0,0,W,H)}
 /* shockwave: the page surface itself bulges in a travelling ring */
 const shockT=k-(CFG.shockStart-TI);if(shockT>=0&&shockT<CFG.shockLen){const fade=1-easeAnim('shock',(shockT-(CFG.shockLen-.7))/.7),warp=(x,y)=>{const dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy);let z=0;
@@ -197,9 +199,16 @@ const shockT=k-(CFG.shockStart-TI);if(shockT>=0&&shockT<CFG.shockLen){const fade
   for(let b=44;b<=(vert?H:W)+44;b+=44){const q=warp(vert?a:b,vert?b:a),e=cl((p[2]+q[2])/120);gridBins[Math.min(7,e*8|0)].push([p,q]);p=q}}
  for(let i=0;i<gridBins.length;i++){const segs=gridBins[i];if(!segs.length||i<2)continue;const e=(i+.5)/8;g.beginPath();for(const[p,q]of segs){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.lineWidth=.6+e*.8;g.strokeStyle='rgba(245,'+(184+60*e|0)+','+(120*e|0)+','+(e*.28)*fade+')';g.stroke()}
  const s=Math.exp(-shockT*7)*CFG.shake;fx.style.transform=`translate(${(rn()-.5)*s}px,${(rn()-.5)*s}px)`}
-if(CFG.mode!=='circuit')for(const dl of[0,.14,.3]){const j=k-(CFG.impactFxStart-TI)-dl;if(j>0&&j<1.4){g.beginPath();g.arc(cx,cy,S0*.2+j*CFG.ringSpeed,0,7);g.lineWidth=24;g.strokeStyle='rgba(245,184,0,'+.18*Math.exp(-j*2.4)+')';g.stroke();g.lineWidth=2;g.strokeStyle=CA_(CFG.fxCore)+.7*Math.exp(-j*2.4)+')';g.stroke()}}
 /* electric branches or stepped circuit traces race outward with matching glow */
-if(CFG.mode==='circuit'){const bands=Array.from({length:6},()=>[]);for(const b of circuits){const j=k-(CFG.impactFxStart-TI)-b.s;if(j<0||j>1.55)continue;const n=b.p.length-1,head=Math.ceil(easeAnim('impact',j/.95)*n),tail=Math.floor(cl((j-.2)/1.2)*n),al=1-sm(1.3,1.55,j),band=Math.min(5,Math.round(al*5));for(let i=tail;i<head;i++)bands[band].push([b.p[i],b.p[i+1]])}for(let i=0;i<bands.length;i++){const segs=bands[i];if(!segs.length)continue;const a=i/5;g.beginPath();for(const[p,q]of segs){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.lineWidth=3.6*CFG.circuitWidth;g.strokeStyle=CA_(CFG.fxGlow)+(.2*a)+')';g.stroke();g.lineWidth=1.45*CFG.circuitWidth;g.strokeStyle=CA_(CFG.fxCore)+(.65*a)+')';g.stroke();g.lineWidth=.55*CFG.circuitWidth;g.strokeStyle='rgba(255,255,255,'+a+')';g.stroke()}}else{for(const b of bolts){const j=k-(CFG.impactFxStart-TI)-b.s;if(j<0||j>.95)continue;const n=b.p.length-1,head=Math.ceil(cl(j/.45)*n),tail=Math.floor(cl((j-.18)/.7)*n);for(let i=tail;i<head;i++){const al=(1-i/n*.85)*(1-sm(.55,.95,j)),q=[b.p[i],b.p[i+1]];line(q,b.w*5,CA_(CFG.fxGlow)+.2*al+')');line(q,b.w*1.6,CA_(CFG.fxCore)+.65*al+')');line(q,b.w*.6,'rgba(255,255,255,'+al+')')}}}
+if(CFG.mode==='circuit'){const bands=Array.from({length:6},()=>[]);for(const b of circuits){const j=k-(CFG.impactFxStart-TI)-b.s;if(j<0||j>1.55)continue;const n=b.p.length-1,head=Math.ceil(easeAnim('impact',j/.95)*n),tail=Math.floor(cl((j-.2)/1.2)*n),al=1-sm(1.3,1.55,j),band=Math.min(5,Math.round(al*5));for(let i=tail;i<head;i++)bands[band].push([b.p[i],b.p[i+1]])}for(let i=0;i<bands.length;i++){const segs=bands[i];if(!segs.length)continue;const a=i/5;g.beginPath();for(const[p,q]of segs){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.lineWidth=3.6*CFG.circuitWidth;g.strokeStyle=CA_(CFG.fxGlow)+(.2*a)+')';g.stroke();g.lineWidth=1.45*CFG.circuitWidth;g.strokeStyle=CA_(CFG.fxCore)+(.65*a)+')';g.stroke();g.lineWidth=.55*CFG.circuitWidth;g.strokeStyle='rgba(255,255,255,'+a+')';g.stroke()}}else{
+ gg.globalCompositeOperation='source-over';gg.clearRect(0,0,W,H);gg.globalCompositeOperation='lighter';gg.lineCap='round';gg.lineJoin='round';
+ let hasGlow=false;const activeRings=[],activeBolts=[],rg=Math.max(0,CFG.ringGlow??1),bg=Math.max(0,CFG.boltGlow??1);
+ for(const dl of[0,.14,.3]){const j=k-(CFG.impactFxStart-TI)-dl;if(j>0&&j<1.4){const r=S0*.2+j*CFG.ringSpeed,ra=Math.exp(-j*2.4);activeRings.push([r,ra]);if(rg>0){hasGlow=true;gg.beginPath();gg.arc(cx,cy,r,0,7);gg.lineWidth=10;gg.strokeStyle=CA_(CFG.fxGlow)+(.48*ra*rg)+')';gg.stroke();gg.lineWidth=3;gg.strokeStyle=CA_(CFG.fxCore)+(.75*ra*rg)+')';gg.stroke()}}}
+ for(const b of bolts){const j=k-(CFG.impactFxStart-TI)-b.s;if(j<0||j>.95)continue;const n=b.p.length-1,head=Math.ceil(cl(j/.45)*n),tail=Math.floor(cl((j-.18)/.7)*n);for(let i=tail;i<head;i++){const al=(1-i/n*.85)*(1-sm(.55,.95,j)),q=[b.p[i],b.p[i+1]];activeBolts.push([q,b.w,al]);if(bg>0){hasGlow=true;strokePts(gg,q,b.w*3,CA_(CFG.fxGlow)+(.5*al*bg)+')');strokePts(gg,q,b.w*1.3,CA_(CFG.fxCore)+(.75*al*bg)+')')}}}
+ if(hasGlow)for(const[blur,alpha]of[[36,.38],[14,.55],[4,.82]]){g.save();g.filter=`blur(${blur}px)`;g.globalAlpha=alpha;g.drawImage(gc,0,0);g.restore()}
+ for(const[r,ra]of activeRings){g.beginPath();g.arc(cx,cy,r,0,7);g.lineWidth=2;g.strokeStyle=CA_(CFG.fxCore)+(.75*ra)+')';g.stroke()}
+ for(const[q,w,al]of activeBolts){line(q,w*1.4,CA_(CFG.fxCore)+(.65*al)+')');line(q,w*.6,'rgba(255,255,255,'+al+')')}
+}
 /* dock */
 const m=easeAnim('dock',(k-LOGO_MOVE_START)/(LOGO_MOVE_END-LOGO_MOVE_START)),w=Math.sin(k*20)*Math.exp(-k*3.5),sc=1+(pr.width*.9/S0-1)*m;
 hit.style.transform=`translate(${(pr.left+pr.width/2-cx)*m}px,${(pr.top+pr.height/2-cy)*m}px) perspective(900px) rotateX(${w*30}deg) scale(${sc*(1+w*CFG.dockSquash)},${sc*(1-w*CFG.dockSquash)})`;
@@ -250,12 +259,12 @@ Promise.all([timelineReady,imgReady]).then(([loadedFromJson])=>{try{intro();appl
 const D=document,$=i=>D.getElementById(i),E=(t,c,h)=>{const e=D.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 EDITING=true;$('skip').style.display='none';
 const LEG={streakSlam:1.2,slamStreakLen:70,flipEffect:'flipX'};
-const KEYS=['mode','tLogo','dAsm','warpEnd','warpFade','flipStart','dFlip','warpSpeed','warpRamp','streakLen','streakBright','warpFov','warpTint','streakSlam','slamStreakLen','spinStart','spinLen','spinTurns','spinTilt','flipTurns','slamPull','shardGlow','shardSpread','flipEffect','flashAmt','shockAmp','shockSpeed','shockLen','ringSpeed','shake','dockSquash','fxCore','fxGlow','boltCount','boltWaves','boltLen','boltWidth','boltJag','circuitCount','circuitRings','circuitWidth','impactStart','impactFxStart','shockStart','dockStart','dockLen','revealGap','revealStart','itemStagger','exposure','contrast','saturation','warmth','bloom','bloomThr','bloomRad','ca','vignette','grain','flare'];
+const KEYS=['mode','tLogo','dAsm','warpEnd','warpFade','flipStart','dFlip','warpSpeed','warpRamp','streakLen','streakBright','warpFov','warpTint','streakSlam','slamStreakLen','spinStart','spinLen','spinTurns','spinTilt','flipTurns','slamPull','shardGlow','shardSpread','flipEffect','flashAmt','shockAmp','shockSpeed','shockLen','ringSpeed','ringGlow','shake','dockSquash','fxCore','fxGlow','boltCount','boltWaves','boltLen','boltWidth','boltJag','boltGlow','circuitCount','circuitRings','circuitWidth','impactStart','impactFxStart','shockStart','dockStart','dockLen','revealGap','revealStart','itemStagger','exposure','contrast','saturation','warmth','bloom','bloomThr','bloomRad','ca','vignette','grain','flare'];
 const SPEC=[['Warp',[['warpEnd',0,6,.05],['warpFade',0,4,.05],['warpSpeed',0,800,10],['warpRamp',.1,3,.05],['streakLen',0,.4,.01],['streakBright',0,8,.1],['warpFov',0,160,1]]],
 ['Shards and spin',[['tLogo',0,6,.05],['dAsm',.5,6,.05],['shardSpread',.2,3,.05],['shardGlow',0,2,.05],['spinStart',0,6,.05],['spinLen',.5,6,.05],['spinTurns',0,4,.25],['spinTilt',0,1.2,.01]]],
 ['Fall and flip',[['flipStart',2,7,.05],['flipTurns',0,3,.5],['slamPull',0,2,.05]]],
-['Impact',[['impactStart',3,9,.05],['impactFxStart',3,9,.05],['shockStart',3,9,.05],['flashAmt',0,1,.01],['shockAmp',0,800,5],['shockSpeed',200,3000,25],['shockLen',.3,4,.05],['ringSpeed',0,2500,25],['shake',0,150,1]]],
-['Lightning and circuit',[['boltCount',0,24,1],['boltWaves',0,8,1],['boltLen',.1,1,.01],['boltWidth',.5,6,.1],['boltJag',0,3,.05],['circuitCount',0,40,1],['circuitRings',0,8,1],['circuitWidth',.5,4,.1]]],
+['Impact',[['impactStart',3,9,.05],['impactFxStart',3,9,.05],['shockStart',3,9,.05],['flashAmt',0,1,.01],['shockAmp',0,800,5],['shockSpeed',200,3000,25],['shockLen',.3,4,.05],['ringSpeed',0,2500,25],['ringGlow',0,3,.05],['shake',0,150,1]]],
+['Lightning and circuit',[['boltCount',0,24,1],['boltWaves',0,8,1],['boltLen',.1,1,.01],['boltWidth',.5,6,.1],['boltJag',0,3,.05],['boltGlow',0,3,.05],['circuitCount',0,40,1],['circuitRings',0,8,1],['circuitWidth',.5,4,.1]]],
 ['Dock and reveal',[['dockStart',4,10,.05],['dockLen',.2,3,.05],['dockSquash',0,.5,.01],['revealStart',5,12,.05],['itemStagger',0,.5,.01]]],
 ['Look',[['exposure',.3,3,.01],['contrast',.5,1.5,.01],['saturation',0,2,.01],['warmth',-1,1,.01],['bloom',0,3,.05],['bloomThr',0,1,.01],['bloomRad',.3,3,.05],['ca',0,.5,.005],['vignette',0,1,.01],['grain',0,.2,.005],['flare',0,3,.05]]]];
 const COLS=['warpTint','fxCore','fxGlow'],CUR={type:'easeInOut',x1:.42,y1:0,x2:.58,y2:1},PPS=46,rd=v=>Math.round(v*1000)/1000;

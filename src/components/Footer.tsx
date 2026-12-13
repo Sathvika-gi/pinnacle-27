@@ -8,6 +8,26 @@ interface FooterProps {
   onNavigate: (route: PageRoute, category?: EventCategoryId) => void;
 }
 
+function SocialIcon({ id, label }: { id: string; label: string }) {
+  if (id === 'instagram') {
+    return (
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (id === 'linkedin') {
+    return (
+      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
+        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
+      </svg>
+    );
+  }
+  return <span className="text-[10px] leading-none">{label}</span>;
+}
+
 export function Footer({ onNavigate }: FooterProps) {
   const prefersReduced = useReducedMotion();
   const taglineWords = ['Innovate.', 'Compete.', 'Conquer.'];
@@ -152,9 +172,11 @@ export function Footer({ onNavigate }: FooterProps) {
                     href={soc.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#A8A8A8] hover:text-[#F5B800] transition-colors"
+                    aria-label={soc.label}
+                    title={soc.label}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#2C2C2C] bg-[#161616] text-[#A8A8A8] hover:text-[#F5B800] hover:border-[#F5B800]/60 transition-colors"
                   >
-                    {soc.label}
+                    <SocialIcon id={soc.id} label={soc.label} />
                   </a>
                 ) : (
                   <span key={soc.id} className="text-[#A8A8A8]/70">

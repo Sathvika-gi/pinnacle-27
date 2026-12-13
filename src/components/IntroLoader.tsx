@@ -52,6 +52,7 @@ interface TimelineConfig {
   shockSpeed: number;
   shockLen: number;
   ringSpeed: number;
+  ringGlow: number;
   shake: number;
   dockSquash: number;
   fxCore: string;
@@ -61,6 +62,7 @@ interface TimelineConfig {
   boltLen: number;
   boltWidth: number;
   boltJag: number;
+  boltGlow: number;
   circuitCount: number;
   circuitRings: number;
   circuitWidth: number;
@@ -115,6 +117,7 @@ const DEFAULT_CONFIG: TimelineConfig = {
   shockSpeed: 1550,
   shockLen: 1.9,
   ringSpeed: 1100,
+  ringGlow: 1,
   shake: 34,
   dockSquash: 0,
   fxCore: '#ffe18c',
@@ -124,6 +127,7 @@ const DEFAULT_CONFIG: TimelineConfig = {
   boltLen: 0.43,
   boltWidth: 2,
   boltJag: 1.1,
+  boltGlow: 1,
   circuitCount: 16,
   circuitRings: 3,
   circuitWidth: 1,
@@ -311,6 +315,8 @@ export function IntroLoader({
       finishIntro();
       return;
     }
+    const glowCanvas = document.createElement('canvas');
+    const gg = glowCanvas.getContext('2d');
 
     const CFG = buildConfig();
     const KFBASE: TimelineConfig = { ...DEFAULT_CONFIG, ...CFG };
@@ -715,6 +721,8 @@ g=((1.-p)*uG+exp(-pow((p-.97)/.05,2.)))*step(p,.999);o=smoothstep(0.,.15,p);gl_P
       const rn = seeded(7);
       const W = (fxCanvas.width = window.innerWidth);
       const H = (fxCanvas.height = window.innerHeight);
+      glowCanvas.width = W;
+      glowCanvas.height = H;
       const cx = W / 2;
       const cy = H / 2;
       const S0 = H * (7 / (19 * 1.1547)) * Math.min(1, (W / H) * 1.25);
@@ -919,6 +927,8 @@ g=((1.-p)*uG+exp(-pow((p-.97)/.05,2.)))*step(p,.999);o=smoothstep(0.,.15,p);gl_P
         g.globalCompositeOperation = 'source-over';
         g.clearRect(0, 0, W, H);
         g.globalCompositeOperation = 'lighter';
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
 
         if (k < 0.6) {
           g.fillStyle = `rgba(255,215,120,${CFG.flashAmt * Math.exp(-k * 8)})`;
@@ -980,22 +990,6 @@ g=((1.-p)*uG+exp(-pow((p-.97)/.05,2.)))*step(p,.999);o=smoothstep(0.,.15,p);gl_P
           fxCanvas.style.transform = `translate(${(Math.random() - 0.5) * s}px,${(Math.random() - 0.5) * s}px)`;
         }
 
-        if (CFG.mode !== 'circuit') {
-          for (const dl of [0, 0.14, 0.3]) {
-            const j = k - (CFG.impactFxStart - TI) - dl;
-            if (j > 0 && j < 1.4) {
-              g.beginPath();
-              g.arc(cx, cy, S0 * 0.2 + j * CFG.ringSpeed, 0, 7);
-              g.lineWidth = 24;
-              g.strokeStyle = `rgba(245,184,0,${0.18 * Math.exp(-j * 2.4)})`;
-              g.stroke();
-              g.lineWidth = 2;
-              g.strokeStyle = `${rgbaPrefix(CFG.fxCore)}${0.7 * Math.exp(-j * 2.4)})`;
-              g.stroke();
-            }
-          }
-        }
-
         if (CFG.mode === 'circuit') {
           const bands: [[number, number], [number, number]][][] = Array.from(
             { length: 6 },
@@ -1033,6 +1027,17 @@ g=((1.-p)*uG+exp(-pow((p-.97)/.05,2.)))*step(p,.999);o=smoothstep(0.,.15,p);gl_P
             g.stroke();
           }
         } else {
+          const rg = Math.max(0, CFG.ringGlow ?? 1);
+          const bg = Math.max(0, CFG.boltGlow ?? 1);
+          const activeRings: [number, number][] = [];
+
+          for (const dl of [0, 0.14, 0.3]) {
+            const j = k - (CFG.impactFxStart - TI) - dl;
+            if (j > 0 && j < 1.4) {
+              activeRings.push([S0 * 0.2 + j * CFG.ringSpeed, Math.exp(-j * 2.4)]);
+            }
+          }
+
           // Batch lightning segments into 6 alpha bands per width (main vs branch)
           // to avoid 1,000+ individual stroke() flushes per frame.
           const mainBands: [[number, number], [number, number]][][] = Array.from(
@@ -1043,6 +1048,7 @@ g=((1.-p)*uG+exp(-pow((p-.97)/.05,2.)))*step(p,.999);o=smoothstep(0.,.15,p);gl_P
             { length: 6 },
             () => []
           );
+          let hasBolts = false;
           for (const b of bolts) {
             const j = k - (CFG.impactFxStart - TI) - b.s;
             if (j < 0 || j > 0.95) continue;
@@ -1056,31 +1062,100 @@ g=((1.-p)*uG+exp(-pow((p-.97)/.05,2.)))*step(p,.999);o=smoothstep(0.,.15,p);gl_P
               const band = Math.min(5, Math.round(al * 5));
               if (band > 0) {
                 target[band].push([b.p[i], b.p[i + 1]]);
+                hasBolts = true;
               }
             }
           }
-          for (const [bands, bw] of [
-            [mainBands, CFG.boltWidth],
-            [branchBands, 1.2],
-          ] as const) {
-            for (let i = 1; i < bands.length; i++) {
-              const segs = bands[i];
-              if (!segs.length) continue;
-              const al = i / 5;
-              g.beginPath();
-              for (const [p, q] of segs) {
-                g.moveTo(p[0], p[1]);
-                g.lineTo(q[0], q[1]);
+
+          const hasRingGlow = rg > 0 && activeRings.length > 0;
+          const hasBoltGlow = bg > 0 && hasBolts;
+
+          if (gg && (hasRingGlow || hasBoltGlow)) {
+            gg.globalCompositeOperation = 'source-over';
+            gg.clearRect(0, 0, W, H);
+            gg.globalCompositeOperation = 'lighter';
+            gg.lineCap = 'round';
+            gg.lineJoin = 'round';
+
+            if (hasRingGlow) {
+              for (const [r, ra] of activeRings) {
+                gg.beginPath();
+                gg.arc(cx, cy, r, 0, 7);
+                gg.lineWidth = 10;
+                gg.strokeStyle = `${glowPrefix}${0.48 * ra * rg})`;
+                gg.stroke();
+                gg.lineWidth = 3;
+                gg.strokeStyle = `${corePrefix}${0.75 * ra * rg})`;
+                gg.stroke();
               }
-              g.lineWidth = bw * 5;
-              g.strokeStyle = `${glowPrefix}${0.26 * al})`;
-              g.stroke();
-              g.lineWidth = bw * 1.6;
-              g.strokeStyle = `${corePrefix}${0.68 * al})`;
-              g.stroke();
-              g.lineWidth = bw * 0.6;
-              g.strokeStyle = `rgba(255,255,255,${al})`;
-              g.stroke();
+            }
+
+            if (hasBoltGlow) {
+              for (const [bands, bw] of [
+                [mainBands, CFG.boltWidth],
+                [branchBands, 1.2],
+              ] as const) {
+                for (let i = 1; i < bands.length; i++) {
+                  const segs = bands[i];
+                  if (!segs.length) continue;
+                  const al = i / 5;
+                  gg.beginPath();
+                  for (const [p, q] of segs) {
+                    gg.moveTo(p[0], p[1]);
+                    gg.lineTo(q[0], q[1]);
+                  }
+                  gg.lineWidth = bw * 3;
+                  gg.strokeStyle = `${glowPrefix}${0.5 * al * bg})`;
+                  gg.stroke();
+                  gg.lineWidth = bw * 1.3;
+                  gg.strokeStyle = `${corePrefix}${0.75 * al * bg})`;
+                  gg.stroke();
+                }
+              }
+            }
+
+            for (const [blur, alpha] of [
+              [36, 0.38],
+              [14, 0.55],
+              [4, 0.82],
+            ] as const) {
+              g.save();
+              g.filter = `blur(${blur}px)`;
+              g.globalAlpha = alpha;
+              g.drawImage(glowCanvas, 0, 0);
+              g.restore();
+            }
+          }
+
+          for (const [r, ra] of activeRings) {
+            g.beginPath();
+            g.arc(cx, cy, r, 0, 7);
+            g.lineWidth = 2;
+            g.strokeStyle = `${corePrefix}${0.75 * ra})`;
+            g.stroke();
+          }
+
+          if (hasBolts) {
+            for (const [bands, bw] of [
+              [mainBands, CFG.boltWidth],
+              [branchBands, 1.2],
+            ] as const) {
+              for (let i = 1; i < bands.length; i++) {
+                const segs = bands[i];
+                if (!segs.length) continue;
+                const al = i / 5;
+                g.beginPath();
+                for (const [p, q] of segs) {
+                  g.moveTo(p[0], p[1]);
+                  g.lineTo(q[0], q[1]);
+                }
+                g.lineWidth = bw * 1.4;
+                g.strokeStyle = `${corePrefix}${0.65 * al})`;
+                g.stroke();
+                g.lineWidth = bw * 0.6;
+                g.strokeStyle = `rgba(255,255,255,${al})`;
+                g.stroke();
+              }
             }
           }
         }

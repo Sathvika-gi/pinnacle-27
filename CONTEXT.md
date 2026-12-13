@@ -62,7 +62,7 @@
 | `WelcomeSection.tsx` | Symposium intro and 3-column animated count-up strip (`22 Events`, `5 Categories`, `8-Hr Hackathon`) |
 | `EventCategory.tsx` | 5-category showcase (mobile swipeable snap deck + quick-jump pills; desktop 12-column bento grid with custom SVGs) |
 | `WhyTakePart.tsx` | 4 alternating editorial bands (`COMPETE`, `LEARN`, `SHOWCASE`, `CELEBRATE`) + Hackathon spotlight card |
-| `AboutPage.tsx` | Symposium overview, 3 pillars (`INNOVATE`, `COMPETE`, `CONQUER`), Host Dept (IT) & Host Institution (EEC) cards, and 4 "What to expect" stats |
+| `AboutPage.tsx` | Symposium overview, 3 pillars (`INNOVATE`, `COMPETE`, `CONQUER`), Host Dept (IT) & Host Institution (EEC) cards, HOD & Club Coordinators section, and 4 "What to expect" stats |
 | `HackathonPage.tsx` | `DEV ARENA '27 – 1.0` landing page with `CountdownTimer`, registration state (`isClosed` / deadline check), details table, and why-join list |
 | `CountdownTimer.tsx` | Live `Days : Hours : Mins : Secs` countdown (`targetIsoDate: string \| null`; displays `"Schedule: To be announced"` when `null`) |
 | `EventsPage.tsx` | Category tabs with shared `layoutId` underline, category search input, desktop table for `technical` events, card grids (`EventCard`) for all others, and 4-step registration guide |
@@ -70,7 +70,7 @@
 | `EventDetailsModal.tsx` | Accessible dialog / mobile bottom sheet showing team size, fee, overview, rules, evaluation criteria, and status notes |
 | `RegistrationModal.tsx` | Dynamic registration form adapting to team size (`minMembers`/`maxMembers`), Badminton Singles/Doubles (`hasFormatChoice`), and gaming IDs (`requiresInGameId`), or external Google Form redirect |
 | `ContactForm.tsx` | Contact details cards (Coordinator, HOD, Department/College, Venue) + inquiry form submitting to `POST /api/contact` |
-| `Footer.tsx` | Brand/college/association logos, tagline animation, navigation & category links, social links, copyright, and back-to-top button |
+| `Footer.tsx` | Brand/college/association logos, tagline animation, navigation & category links, `SocialIcon` SVG social links, copyright, and back-to-top button |
 | `AnimatedText.tsx` | Scroll-triggered reveal wrapper (`whileInView`) respecting `useReducedMotion()` |
 | `MagneticButton.tsx` | Pointer-tracking button with `primary`, `secondary`, and `ghost` variants |
 
@@ -84,7 +84,7 @@
   - Symposium metadata (`name`, `subtitle`, `tagline`, `department`, `college`, `location`, `symposiumDateLabel`, `registrationFeePaymentNote`).
   - `hackathon`: `DEV ARENA '27 – 1.0` details. Currently `targetIsoDate: null`, `registrationClosed: false`, `registrationDeadlineIso: null`, `registrationUrl: null`.
   - `eventRegistrationUrls`: Map of all 22 event IDs to `string | null` (all currently `null`, routing to the built-in modal).
-  - `contact` & `socials`: Coordinator, HOD, address, mapLink, and Instagram/LinkedIn/YouTube placeholders (`"To be confirmed"` / `null`).
+  - `contact` & `socials`: Coordinator, HOD, address, mapLink, Instagram & LinkedIn URLs configured, and YouTube placeholder (`"To be confirmed"` / `null`).
 
 ### Event Catalog (`src/data/events.ts`)
 22 events across 5 categories:
@@ -136,7 +136,7 @@ All endpoints return JSON. Persistence uses `appendJsonRecord()` writing to `dat
   - `--bg: #0A0A0A`, `--surface: #161616`, `--primary: #F5B800`, `--secondary: #FFD54A`
   - `--text: #F5F5F5`, `--muted: #A8A8A8`, `--border: #2C2C2C`, `--glow: rgba(245, 184, 0, 0.35)`
 - **Typography (Google Fonts in `index.html`):**
-  - `Plus Jakarta Sans` (body), `Syne` (`.font-display`), `Orbitron` (`.font-tech`), `JetBrains Mono` (`.font-mono-tech`).
+  - `Plus Jakarta Sans` (body), `Syne` (`.font-display`), `Montserrat` (`.font-montserrat-black`), `Orbitron` (`.font-tech`), `JetBrains Mono` (`.font-mono-tech`).
 - **Custom Utilities & Animations:**
   - `.text-gold-gradient`, `.bg-tech-grid`, `.bg-carbon-lines`, `.nav-link-underline`, `.digit-flip`, `.animate-ambient-drift`, `.animate-sheen`, `.animate-cta-pulse`, `.animate-shake`, `.pb-safe`, `.no-scrollbar`.
   - Global `@media (prefers-reduced-motion: reduce)` rule disables animations/transitions.

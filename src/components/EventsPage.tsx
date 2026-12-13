@@ -28,15 +28,21 @@ function CategoryBannerArt({ category }: { category: EventCategoryId }) {
           aria-hidden="true"
           className="hidden sm:block w-52 h-24 opacity-45 shrink-0 pointer-events-none"
         >
-          <g stroke="#F5B800" strokeWidth="1.2" fill="none">
-            <path d="M10 95 H90 L115 70 H200 L225 45 H270" />
-            <path d="M40 30 H120 L145 55 H255" opacity="0.6" />
-            <rect x="115" y="45" width="30" height="30" rx="4" />
+          <g stroke="#F5B800" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Laptop screen lid & inner bezel */}
+            <rect x="72" y="14" width="136" height="80" rx="6" />
+            <rect x="79" y="21" width="122" height="66" rx="3" opacity="0.65" />
+            {/* Minimal code lines on screen */}
+            <path d="M92 38 H134 M92 49 H168 M92 60 H150 M92 71 H120" opacity="0.6" />
+            <path d="M172 64 L181 71 L172 78" opacity="0.75" />
+            {/* Slim laptop base */}
+            <path d="M64 94 H216 L222 103 Q223 106 218 106 H62 Q57 106 58 103 Z" />
+            <line x1="124" y1="98" x2="156" y2="98" opacity="0.65" />
           </g>
           <g fill="#FFD54A">
-            <circle cx="90" cy="95" r="2.5" />
-            <circle cx="225" cy="45" r="2.5" />
-            <circle cx="120" cy="30" r="2.5" />
+            <circle cx="140" cy="17.5" r="1.4" />
+            <circle cx="96" cy="30" r="1.8" opacity="0.8" />
+            <circle cx="103" cy="30" r="1.8" opacity="0.55" />
           </g>
         </svg>
       );
@@ -61,9 +67,23 @@ function CategoryBannerArt({ category }: { category: EventCategoryId }) {
           aria-hidden="true"
           className="hidden sm:block w-48 h-24 opacity-45 shrink-0 pointer-events-none"
         >
-          <g stroke="#FFD54A" strokeWidth="1.3" fill="none">
-            <polygon points="160,18 205,98 115,98" />
-            <path d="M15 88 C 55 40, 85 105, 130 60 C 165 25, 195 80, 230 48" />
+          <g stroke="#F5B800" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Clapperboard slate */}
+            <rect x="66" y="42" width="108" height="60" rx="5" />
+            <line x1="66" y1="56" x2="174" y2="56" opacity="0.7" />
+            {/* Angled clapper arm */}
+            <path d="M64 38 L170 22 L173 34 L67 50 Z" />
+            <line x1="88" y1="34.5" x2="96" y2="45.5" opacity="0.7" />
+            <line x1="116" y1="30" x2="124" y2="41" opacity="0.7" />
+            <line x1="144" y1="26" x2="152" y2="37" opacity="0.7" />
+            {/* Play symbol inside slate */}
+            <polygon points="113,68 113,88 131,78" opacity="0.75" />
+          </g>
+          <g fill="#FFD54A">
+            {/* Sparkle accents */}
+            <path d="M44 46 L46.5 52 L52.5 54.5 L46.5 57 L44 63 L41.5 57 L35.5 54.5 L41.5 52 Z" opacity="0.85" />
+            <path d="M196 34 L198 39 L203 41 L198 43 L196 48 L194 43 L189 41 L194 39 Z" opacity="0.75" />
+            <circle cx="192" cy="84" r="2" opacity="0.65" />
           </g>
         </svg>
       );
