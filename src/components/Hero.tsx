@@ -408,8 +408,8 @@ export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: He
               transition={{ duration: 0.6, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
               className="text-sm sm:text-lg text-[#A8A8A8] leading-relaxed max-w-2xl mx-auto lg:mx-0"
             >
-              Join Pinnacle&apos;27 and explore our wide range of technical, playground,
-              fiesta, title and online events. Whether you code, design, play, debate or
+              Join Pinnacle&apos;27 and explore our wide range of technical, fiesta,
+              title and online events. Whether you code, design, play, debate or
               create, there is a stage waiting for you.
             </motion.p>
 
@@ -446,11 +446,11 @@ export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: He
               transition={{ duration: 0.6, delay: 0.44 }}
               className="pt-4 border-t border-[#2C2C2C]/80 flex flex-wrap items-center justify-center lg:justify-start gap-x-3 sm:gap-x-6 gap-y-1.5 text-[11px] sm:text-sm text-[#A8A8A8] font-mono-tech"
             >
-              <span>22 Events</span>
+              <span>15 Events</span>
               <span aria-hidden="true" className="text-[#F5B800]">
                 /
               </span>
-              <span>5 Categories</span>
+              <span>4 Categories</span>
               <span aria-hidden="true" className="text-[#F5B800]">
                 /
               </span>

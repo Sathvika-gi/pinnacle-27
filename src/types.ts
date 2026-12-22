@@ -1,6 +1,6 @@
-export type PageRoute = 'home' | 'about' | 'hackathon' | 'events' | 'contact';
+export type PageRoute = 'home' | 'about' | 'hackathon' | 'events' | 'schedule' | 'contact';
 
-export type EventCategoryId = 'technical' | 'playground' | 'fiesta' | 'title' | 'online';
+export type EventCategoryId = 'technical' | 'fiesta' | 'title' | 'online';
 
 export interface SymposiumEvent {
   id: string;

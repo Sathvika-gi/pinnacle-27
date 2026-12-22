@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { Swords, Cpu, Presentation, Sparkles, ArrowRight } from 'lucide-react';
+import { Swords, Cpu, Presentation, Sparkles, ArrowRight, Award, Trophy, Users } from 'lucide-react';
 import { AnimatedText } from './AnimatedText';
 import { MagneticButton } from './MagneticButton';
 import { SYMPOSIUM_CONFIG } from '../config/symposium';
@@ -37,6 +37,30 @@ const REASONS = [
     description:
       'Meet new people and enjoy a symposium built around fun as much as competition.',
     icon: Sparkles,
+  },
+];
+
+const HIGHLIGHTS = [
+  {
+    key: 'certificates',
+    title: 'Certificates & Merit',
+    description:
+      'Official participation and winner recognition from Easwari Engineering College.',
+    icon: Award,
+  },
+  {
+    key: 'prizes',
+    title: 'Competitive Prizes',
+    description:
+      'Exciting prizes across technical and non-technical arenas.',
+    icon: Trophy,
+  },
+  {
+    key: 'network',
+    title: 'Inter-Collegiate',
+    description:
+      'Network with talented peers across engineering and technology institutions.',
+    icon: Users,
   },
 ];
 
@@ -123,6 +147,48 @@ export function WhyTakePart({ onExploreEvents, onGoHackathon }: WhyTakePartProps
           })}
         </div>
 
+        {/* Symposium Highlights */}
+        <div className="space-y-8 sm:space-y-10">
+          <div className="text-center space-y-2">
+            <p className="font-mono-tech text-xs tracking-[0.22em] uppercase text-[#F5B800]">
+              Why Participate
+            </p>
+            <h3 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F5F5F5]">
+              Symposium Highlights
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+            {HIGHLIGHTS.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.key}
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{
+                    duration: 0.45,
+                    delay: idx * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="rounded-2xl border border-[#2C2C2C] bg-[#161616] p-6 sm:p-7 space-y-3 hover:border-[#F5B800]/60 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#0A0A0A] border border-[#2C2C2C] flex items-center justify-center text-[#F5B800]">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h4 className="font-display text-lg font-bold text-[#F5F5F5]">
+                    {item.title}
+                  </h4>
+                  <p className="text-sm text-[#A8A8A8] leading-relaxed">
+                    {item.description}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Hackathon Spotlight Callout */}
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 20 }}
@@ -167,7 +233,7 @@ export function WhyTakePart({ onExploreEvents, onGoHackathon }: WhyTakePartProps
                 onClick={onExploreEvents}
                 className="w-full sm:w-auto min-h-[48px] px-4 sm:px-6 text-xs sm:text-sm"
               >
-                <span>All 22 Events</span>
+                <span>All 15 Events</span>
               </MagneticButton>
             </div>
           </div>

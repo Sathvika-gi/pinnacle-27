@@ -18,6 +18,8 @@ import { WhyTakePart } from './components/WhyTakePart';
 import { AboutPage } from './components/AboutPage';
 import { HackathonPage } from './components/HackathonPage';
 import { EventsPage } from './components/EventsPage';
+import { SchedulePreview } from './components/SchedulePreview';
+import { SchedulePage } from './components/SchedulePage';
 import { ContactForm } from './components/ContactForm';
 import { RegistrationModal } from './components/RegistrationModal';
 import { Footer } from './components/Footer';
@@ -29,7 +31,6 @@ function parseHashRoute(): { route: PageRoute; category: EventCategoryId } {
 
   const validCats: EventCategoryId[] = [
     'technical',
-    'playground',
     'fiesta',
     'title',
     'online',
@@ -37,6 +38,7 @@ function parseHashRoute(): { route: PageRoute; category: EventCategoryId } {
 
   if (segment === 'about') return { route: 'about', category: 'technical' };
   if (segment === 'hackathon') return { route: 'hackathon', category: 'technical' };
+  if (segment === 'schedule') return { route: 'schedule', category: 'technical' };
   if (segment === 'contact') return { route: 'contact', category: 'technical' };
   if (segment === 'events') {
     const cat = validCats.includes(sub as EventCategoryId)
@@ -170,6 +172,7 @@ export default function App() {
                 onExploreEvents={() => navigate('events', 'technical')}
                 onGoHackathon={() => navigate('hackathon')}
               />
+              <SchedulePreview onViewFullSchedule={() => navigate('schedule')} />
             </>
           )}
 
@@ -189,12 +192,11 @@ export default function App() {
             />
           )}
 
-          {route === 'contact' && (
-            <ContactForm
-              onSuccessToast={(title, desc) => pushToast('success', title, desc)}
-              onErrorToast={(title, desc) => pushToast('error', title, desc)}
-            />
+          {route === 'schedule' && (
+            <SchedulePage onRegisterEvent={handleRegisterEvent} />
           )}
+
+          {route === 'contact' && <ContactForm />}
         </main>
 
         <Footer onNavigate={navigate} />

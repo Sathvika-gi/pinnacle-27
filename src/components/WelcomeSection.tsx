@@ -53,8 +53,8 @@ export function WelcomeSection() {
   const prefersReduced = useReducedMotion();
 
   const stats = [
-    { value: 22, suffix: '', label: 'Events', note: 'Campus & online' },
-    { value: 5, suffix: '', label: 'Categories', note: 'Tech to esports' },
+    { value: 15, suffix: '', label: 'Events', note: 'Campus & online' },
+    { value: 4, suffix: '', label: 'Categories', note: 'Tech to esports' },
     { value: 8, suffix: '-Hr', label: 'Hackathon', note: "Dev Arena '27" },
   ];
 

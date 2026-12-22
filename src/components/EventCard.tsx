@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, Info, Crown } from 'lucide-react';
+import { ArrowUpRight, FileText, Crown } from 'lucide-react';
 import { SymposiumEvent } from '../types';
 
 interface EventCardProps {
@@ -73,13 +73,22 @@ export function EventCard({
           {event.shortDescription}
         </p>
 
-        {/* Clean unboxed Team Size + Registration Fee line */}
-        <div className="pt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-mono-tech text-[#F5F5F5] tabular-nums">
-          <span>Team: {event.teamSizeLabel}</span>
-          <span aria-hidden="true" className="text-[#F5B800]">
-            ·
-          </span>
-          <span className="text-[#FFD54A]">{event.feeLabel}</span>
+        {/* Formal Team Size + Fee Spec Box */}
+        <div className="pt-1">
+          <div className="rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] px-4 py-2.5 grid grid-cols-2 gap-3 text-xs font-mono-tech">
+            <div className="space-y-0.5">
+              <span className="block text-[10px] uppercase tracking-wider text-[#A8A8A8]">
+                Team Size
+              </span>
+              <span className="block text-[#F5F5F5] tabular-nums">{event.teamSizeLabel}</span>
+            </div>
+            <div className="space-y-0.5 border-l border-[#2C2C2C] pl-3">
+              <span className="block text-[10px] uppercase tracking-wider text-[#A8A8A8]">
+                Entry Fee
+              </span>
+              <span className="block text-[#FFD54A] font-semibold tabular-nums">{event.feeLabel}</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -90,16 +99,16 @@ export function EventCard({
           onClick={() => onViewDetails(event)}
           className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] text-xs font-semibold text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800] transition-colors whitespace-nowrap"
         >
-          <Info className="w-3.5 h-3.5 shrink-0" />
-          <span>View Details</span>
+          <FileText className="w-3.5 h-3.5 shrink-0" />
+          <span>Event Brief</span>
         </button>
 
         <button
           type="button"
           onClick={() => onRegister(event)}
-          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold tracking-wide uppercase hover:bg-[#FFD54A] active:scale-[0.97] transition-all whitespace-nowrap sm:ml-auto"
+          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold tracking-wider uppercase hover:bg-[#FFD54A] active:scale-[0.97] transition-all whitespace-nowrap sm:ml-auto"
         >
-          <span>Register</span>
+          <span>{event.maxMembers === 1 ? 'Enroll Solo' : 'Enroll Team'}</span>
           <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
         </button>
       </div>

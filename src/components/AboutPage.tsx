@@ -56,8 +56,8 @@ export function AboutPage({ onExploreEvents }: AboutPageProps) {
 
   const expectStats = [
     {
-      value: '22',
-      label: 'Events across Technical, Playground, Fiesta, Title Event and Online',
+      value: '15',
+      label: 'Events across Technical, Fiesta, Title Event and Online',
     },
     {
       value: '8-Hr',
@@ -136,7 +136,7 @@ export function AboutPage({ onExploreEvents }: AboutPageProps) {
                 onClick={onExploreEvents}
                 className="w-full sm:w-auto min-h-[48px]"
               >
-                <span>Explore 22 Events</span>
+                <span>Explore 15 Events</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </MagneticButton>
             </div>

@@ -247,7 +247,7 @@ export function RegistrationModal({
               </div>
             ) : submittedRef ? (
               /* Recorded Confirmation */
-              <div className="px-5 sm:px-8 py-8 pb-safe space-y-5 text-center overflow-y-auto">
+              <div className="px-5 sm:px-8 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:pb-8 space-y-5 text-center overflow-y-auto">
                 <div className="w-14 h-14 mx-auto rounded-full bg-[#F5B800]/15 border border-[#F5B800] flex items-center justify-center text-[#F5B800]">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
@@ -496,7 +496,7 @@ export function RegistrationModal({
                 </div>
 
                 {/* Sticky Sheet Submit Footer */}
-                <div className="px-5 sm:px-8 py-4 pb-safe border-t border-[#2C2C2C] bg-[#161616] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+                <div className="px-5 sm:px-8 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[#2C2C2C] bg-[#161616] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                   <p className="text-[11px] sm:text-xs text-[#A8A8A8] leading-relaxed">
                     {SYMPOSIUM_CONFIG.registrationFeePaymentNote}
                   </p>

@@ -174,7 +174,7 @@ export function EventDetailsModal({
             </div>
 
             {/* Sticky Bottom Sheet Footer */}
-            <div className="px-5 sm:px-8 py-4 sm:py-5 pb-safe border-t border-[#2C2C2C] bg-[#161616] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            <div className="px-5 sm:px-8 pt-4 sm:pt-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 border-t border-[#2C2C2C] bg-[#161616] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
               <p className="text-xs text-[#A8A8A8] text-center sm:text-left">
                 Spot registration will also be available at the venue.
               </p>

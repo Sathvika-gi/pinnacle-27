@@ -37,23 +37,6 @@ function CategoryVisual({ id }: { id: EventCategoryId }) {
         </svg>
       );
 
-    case 'playground':
-      return (
-        <svg
-          viewBox="0 0 260 180"
-          aria-hidden="true"
-          className="absolute right-0 bottom-0 w-52 sm:w-60 h-36 sm:h-44 opacity-35 group-hover:opacity-70 transition-opacity duration-350 pointer-events-none"
-        >
-          <g stroke="#F5B800" strokeWidth="1.2" fill="none">
-            <circle cx="205" cy="120" r="56" strokeDasharray="6 6" />
-            <circle cx="205" cy="120" r="28" />
-            <path d="M20 165 Q 115 65 250 38" strokeWidth="1.8" />
-            <path d="M55 170 Q 135 90 250 66" opacity="0.65" />
-            <line x1="149" y1="120" x2="260" y2="120" />
-          </g>
-        </svg>
-      );
-
     case 'fiesta':
       return (
         <svg
@@ -237,16 +220,14 @@ export function EventCategory({ onSelectCategory }: EventCategoryProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const technical = EVENT_CATEGORIES.find((c) => c.id === 'technical')!;
-  const playground = EVENT_CATEGORIES.find((c) => c.id === 'playground')!;
   const fiesta = EVENT_CATEGORIES.find((c) => c.id === 'fiesta')!;
   const online = EVENT_CATEGORIES.find((c) => c.id === 'online')!;
   const titleEvent = EVENT_CATEGORIES.find((c) => c.id === 'title')!;
 
   const layoutItems = [
-    { item: technical, span: 'md:col-span-7', isTitle: false },
-    { item: playground, span: 'md:col-span-5', isTitle: false },
-    { item: fiesta, span: 'md:col-span-6', isTitle: false },
-    { item: online, span: 'md:col-span-6', isTitle: false },
+    { item: technical, span: 'md:col-span-4', isTitle: false },
+    { item: fiesta, span: 'md:col-span-4', isTitle: false },
+    { item: online, span: 'md:col-span-4', isTitle: false },
     { item: titleEvent, span: 'md:col-span-12', isTitle: true },
   ];
 
@@ -266,7 +247,7 @@ export function EventCategory({ onSelectCategory }: EventCategoryProps) {
               delay={0.05}
               className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#F5F5F5] text-balance"
             >
-              FIVE CATEGORIES. ONE SYMPOSIUM.
+              FOUR CATEGORIES. ONE SYMPOSIUM.
             </AnimatedText>
           </div>
 

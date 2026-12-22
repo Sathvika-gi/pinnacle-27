@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, Info, Search } from 'lucide-react';
+import { ArrowUpRight, FileText, Search } from 'lucide-react';
 import { ALL_EVENTS, EVENT_CATEGORIES } from '../data/events';
 import { EventCategoryId, SymposiumEvent } from '../types';
 import { EventCard } from './EventCard';
@@ -43,20 +43,6 @@ function CategoryBannerArt({ category }: { category: EventCategoryId }) {
             <circle cx="140" cy="17.5" r="1.4" />
             <circle cx="96" cy="30" r="1.8" opacity="0.8" />
             <circle cx="103" cy="30" r="1.8" opacity="0.55" />
-          </g>
-        </svg>
-      );
-    case 'playground':
-      return (
-        <svg
-          viewBox="0 0 240 120"
-          aria-hidden="true"
-          className="hidden sm:block w-48 h-24 opacity-45 shrink-0 pointer-events-none"
-        >
-          <g stroke="#F5B800" strokeWidth="1.3" fill="none">
-            <circle cx="170" cy="60" r="42" strokeDasharray="5 5" />
-            <circle cx="170" cy="60" r="18" />
-            <path d="M10 105 Q 95 25 230 18" />
           </g>
         </svg>
       );
@@ -152,7 +138,7 @@ export function EventsPage({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <p className="font-mono-tech text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#F5B800]">
-              Event Discovery · 22 Events Across 5 Categories
+              Event Discovery · 15 Events Across 4 Categories
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F5F5]">
               PINNACLE&apos;27 Events
@@ -257,73 +243,80 @@ export function EventsPage({
                   </div>
                 ) : (
                   <>
-                    {/* Desktop Interactive Table View */}
+                    {/* Desktop Formal Programme Ledger */}
                     <div className="hidden lg:block rounded-2xl border border-[#2C2C2C] bg-[#161616] overflow-hidden">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-[#2C2C2C] text-xs font-mono-tech uppercase tracking-wider text-[#A8A8A8]">
-                            <th className="py-4 px-6">#</th>
-                            <th className="py-4 px-6">Event</th>
-                            <th className="py-4 px-6">Overview</th>
-                            <th className="py-4 px-6">Team Size</th>
-                            <th className="py-4 px-6">Registration Fee</th>
-                            <th className="py-4 px-6 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#2C2C2C]">
-                          {filteredEvents.map((ev, idx) => (
-                            <motion.tr
-                              key={ev.id}
-                              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{
-                                duration: 0.4,
-                                delay: idx * 0.05,
-                                ease: [0.22, 1, 0.36, 1],
-                              }}
-                              className="group hover:bg-[#0A0A0A]/70 transition-colors"
-                            >
-                              <td className="py-4 px-6 font-mono-tech text-xs text-[#A8A8A8] tabular-nums">
+                      <div className="grid grid-cols-12 items-center gap-6 px-7 py-3.5 border-b border-[#2C2C2C] bg-[#111111] text-[11px] font-mono-tech uppercase tracking-[0.18em] text-[#A8A8A8]">
+                        <div className="col-span-1">Code</div>
+                        <div className="col-span-5">Track &amp; Overview</div>
+                        <div className="col-span-3">Eligibility &amp; Fee</div>
+                        <div className="col-span-3 text-right">Participation</div>
+                      </div>
+                      <div className="divide-y divide-[#2C2C2C]">
+                        {filteredEvents.map((ev, idx) => (
+                          <motion.div
+                            key={ev.id}
+                            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: 0.4,
+                              delay: idx * 0.04,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="group grid grid-cols-12 items-center gap-6 px-7 py-5 hover:bg-[#0A0A0A]/65 transition-colors"
+                          >
+                            <div className="col-span-1 flex items-center gap-3">
+                              <span
+                                aria-hidden="true"
+                                className="w-1 h-9 rounded-full bg-[#2C2C2C] group-hover:bg-[#F5B800] transition-colors shrink-0"
+                              />
+                              <span className="font-mono-tech text-xs font-semibold text-[#F5B800] tabular-nums">
                                 {String(ev.number ?? idx + 1).padStart(2, '0')}
-                              </td>
-                              <td className="py-4 px-6">
-                                <span className="font-display font-bold text-base text-[#F5F5F5] group-hover:text-[#F5B800] group-hover:translate-x-1 inline-block transition-all">
-                                  {ev.name}
-                                </span>
-                              </td>
-                              <td className="py-4 px-6 text-sm text-[#A8A8A8] max-w-xs">
+                              </span>
+                            </div>
+
+                            <div className="col-span-5 space-y-1 pr-2">
+                              <h3 className="font-display font-bold text-lg text-[#F5F5F5] group-hover:text-[#F5B800] transition-colors">
+                                {ev.name}
+                              </h3>
+                              <p className="text-sm text-[#A8A8A8] leading-relaxed">
                                 {ev.shortDescription}
-                              </td>
-                              <td className="py-4 px-6 font-mono-tech text-xs text-[#F5F5F5] tabular-nums whitespace-nowrap">
-                                {ev.teamSizeLabel}
-                              </td>
-                              <td className="py-4 px-6 font-mono-tech text-xs text-[#FFD54A] tabular-nums whitespace-nowrap">
-                                {ev.feeLabel}
-                              </td>
-                              <td className="py-4 px-6 text-right whitespace-nowrap">
-                                <div className="inline-flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedEvent(ev)}
-                                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#2C2C2C] bg-[#0A0A0A] text-xs font-semibold text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800] transition-colors"
-                                  >
-                                    <Info className="w-3.5 h-3.5" />
-                                    <span>View Details</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => onRegisterEvent(ev)}
-                                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase hover:bg-[#FFD54A] transition-colors"
-                                  >
-                                    <span>Register</span>
-                                    <ArrowUpRight className="w-3.5 h-3.5" />
-                                  </button>
+                              </p>
+                            </div>
+
+                            <div className="col-span-3">
+                              <div className="rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] px-4 py-2.5 space-y-1">
+                                <div className="flex items-center justify-between gap-2 text-xs font-mono-tech">
+                                  <span className="text-[#A8A8A8] uppercase">Team</span>
+                                  <span className="text-[#F5F5F5] tabular-nums">{ev.teamSizeLabel}</span>
                                 </div>
-                              </td>
-                            </motion.tr>
-                          ))}
-                        </tbody>
-                      </table>
+                                <div className="flex items-center justify-between gap-2 text-xs font-mono-tech">
+                                  <span className="text-[#A8A8A8] uppercase">Fee</span>
+                                  <span className="text-[#FFD54A] font-semibold tabular-nums">{ev.feeLabel}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="col-span-3 flex items-center justify-end gap-2.5 whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedEvent(ev)}
+                                className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] text-xs font-semibold text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800] transition-colors"
+                              >
+                                <FileText className="w-3.5 h-3.5" />
+                                <span>Event Brief</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onRegisterEvent(ev)}
+                                className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold tracking-wider uppercase hover:bg-[#FFD54A] active:scale-[0.98] transition-all"
+                              >
+                                <span>{ev.maxMembers === 1 ? 'Enroll Solo' : 'Enroll Team'}</span>
+                                <ArrowUpRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </div>
                     </div>
 
                     {/* Mobile & Tablet Card Grid */}
@@ -342,7 +335,7 @@ export function EventsPage({
                 )}
               </div>
             ) : (
-              /* Playground, Fiesta, Title Event, Online Grid */
+              /* Fiesta, Title Event, Online Grid */
               <div>
                 {filteredEvents.length === 0 ? (
                   <div className="rounded-2xl border border-[#2C2C2C] bg-[#161616] p-10 text-center text-sm text-[#A8A8A8]">
@@ -353,9 +346,7 @@ export function EventsPage({
                     className={`grid gap-4 sm:gap-6 ${
                       activeCategory === 'title'
                         ? 'grid-cols-1 max-w-4xl'
-                        : activeCategory === 'playground'
-                          ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-                          : 'grid-cols-1 md:grid-cols-2'
+                        : 'grid-cols-1 md:grid-cols-2'
                     }`}
                   >
                     {filteredEvents.map((ev, idx) => (
