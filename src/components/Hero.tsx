@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown, LayoutDashboard, LogIn } from 'lucide-react';
 import { BRAND_ASSETS, SYMPOSIUM_CONFIG } from '../config/symposium';
 import { MagneticButton } from './MagneticButton';
 import { IntroStage } from './IntroLoader';
@@ -9,8 +9,11 @@ import { PageRoute, EventCategoryId } from '../types';
 interface HeroProps {
   ready: boolean;
   introStage: IntroStage;
+  isAuthenticated: boolean;
   onExploreEvents: () => void;
   onQuickRegister: () => void;
+  onLoginClick: () => void;
+  onGoToDashboard: () => void;
   onNavigate: (route: PageRoute, category?: EventCategoryId) => void;
 }
 
@@ -23,7 +26,15 @@ interface Particle {
   alpha: number;
 }
 
-export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: HeroProps) {
+export function Hero({
+  ready,
+  introStage,
+  isAuthenticated,
+  onExploreEvents,
+  onQuickRegister,
+  onLoginClick,
+  onGoToDashboard,
+}: HeroProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const pointerRef = useRef({ x: 0.5, y: 0.5, active: false });
@@ -413,7 +424,7 @@ export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: He
               create, there is a stage waiting for you.
             </motion.p>
 
-            {/* Primary Actions — Full-width thumb-friendly grid on mobile, inline on desktop */}
+            {/* Primary Actions — Explore Events, Register Now, and Login / Go to Dashboard */}
             <motion.div
               data-intro-reveal
               initial={skipMotionInitial ? false : { opacity: 0, y: 16 }}
@@ -436,6 +447,25 @@ export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: He
               >
                 <span>Register Now</span>
               </MagneticButton>
+              {isAuthenticated ? (
+                <MagneticButton
+                  variant="secondary"
+                  onClick={onGoToDashboard}
+                  className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[48px] px-4 sm:px-6 text-xs sm:text-sm border-[#F5B800]/60 text-[#F5B800] hover:bg-[#F5B800]/10"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Go to Dashboard</span>
+                </MagneticButton>
+              ) : (
+                <MagneticButton
+                  variant="secondary"
+                  onClick={onLoginClick}
+                  className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[48px] px-4 sm:px-6 text-xs sm:text-sm"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>Login</span>
+                </MagneticButton>
+              )}
             </motion.div>
 
             {/* Clean Unboxed Key Metadata */}

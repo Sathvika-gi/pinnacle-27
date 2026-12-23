@@ -2,21 +2,30 @@ import { useEffect, useRef, useState, FormEvent } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { X, CheckCircle2, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
 import { SYMPOSIUM_CONFIG } from '../config/symposium';
+import { useAuth } from '../context/AuthContext';
+import {
+  getRegistrationSettings,
+  submitRegistration,
+  type RegistrationGateStatus,
+} from '../services/registrations';
 import { SymposiumEvent } from '../types';
 
 interface RegistrationModalProps {
   event: SymposiumEvent | null;
   onClose: () => void;
   onSuccessToast: (title: string, description: string) => void;
+  onGoToDashboard?: () => void;
 }
 
 export function RegistrationModal({
   event,
   onClose,
   onSuccessToast,
+  onGoToDashboard,
 }: RegistrationModalProps) {
   const prefersReduced = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { user, profile } = useAuth();
 
   const [leadName, setLeadName] = useState('');
   const [teamName, setTeamName] = useState('');
@@ -33,6 +42,10 @@ export function RegistrationModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [gateStatus, setGateStatus] = useState<RegistrationGateStatus>({
+    open: true,
+    pauseMessage: '',
+  });
 
   const effectiveTeamMax = event
     ? event.hasFormatChoice
@@ -44,18 +57,24 @@ export function RegistrationModal({
 
   useEffect(() => {
     if (!event) return;
-    setLeadName('');
+    setLeadName(profile?.displayName || user?.displayName || '');
     setTeamName('');
     setBadmintonFormat('Singles');
-    setCollege('');
-    setDepartment('');
-    setYearOfStudy('III Year');
-    setEmail('');
-    setPhone('');
+    setCollege(profile?.college || '');
+    setDepartment(profile?.department || '');
+    setYearOfStudy(profile?.yearOfStudy || 'III Year');
+    setEmail(profile?.email || user?.email || '');
+    setPhone(profile?.phone || '');
     setInGameId('');
     setErrorMsg(null);
     setSubmittedRef(null);
     setSubmitting(false);
+    setGateStatus({ open: true, pauseMessage: '' });
+
+    let cancelled = false;
+    void getRegistrationSettings().then((status) => {
+      if (!cancelled) setGateStatus(status);
+    });
 
     const extraCount = Math.max(0, event.maxMembers - 1);
     setMembers(Array.from({ length: extraCount }, () => ''));
@@ -69,10 +88,11 @@ export function RegistrationModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      cancelled = true;
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [event, onClose]);
+  }, [event, onClose, user, profile]);
 
   const triggerShake = (msg: string) => {
     setErrorMsg(msg);
@@ -120,32 +140,22 @@ export function RegistrationModal({
     setSubmitting(true);
 
     try {
-      const response = await fetch('/api/registrations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventId: event.id,
-          eventName: event.name,
-          category: event.categoryLabel,
-          leadName: leadName.trim(),
-          teamName: effectiveTeamMax > 1 ? teamName.trim() : undefined,
-          members: activeMembers,
-          college: college.trim(),
-          department: department.trim(),
-          yearOfStudy,
-          email: email.trim(),
-          phone: phone.trim(),
-          inGameId: event.requiresInGameId ? inGameId.trim() : undefined,
-          badmintonFormat: event.hasFormatChoice ? badmintonFormat : undefined,
-        }),
+      const data = await submitRegistration({
+        eventId: event.id,
+        eventName: event.name,
+        category: event.categoryLabel,
+        leadName: leadName.trim(),
+        teamName: effectiveTeamMax > 1 ? teamName.trim() : undefined,
+        members: activeMembers,
+        college: college.trim(),
+        department: department.trim(),
+        yearOfStudy,
+        email: email.trim(),
+        phone: phone.trim(),
+        inGameId: event.requiresInGameId ? inGameId.trim() : undefined,
+        badmintonFormat: event.hasFormatChoice ? badmintonFormat : undefined,
+        participantUid: user?.uid,
       });
-
-      const data = await response.json();
-      if (!response.ok || !data.ok) {
-        triggerShake(data.error || 'Could not submit registration.');
-        setSubmitting(false);
-        return;
-      }
 
       setSubmittedRef(data.registrationId);
       setSubmitting(false);
@@ -153,8 +163,12 @@ export function RegistrationModal({
         `Registration Recorded · ${event.name}`,
         `Reference ID: ${data.registrationId}`
       );
-    } catch {
-      triggerShake('Network error while submitting registration. Please try again.');
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not submit registration. Please try again.';
+      triggerShake(message);
       setSubmitting(false);
     }
   };
@@ -263,12 +277,53 @@ export function RegistrationModal({
                     ({event.feeLabel}) have been saved. {SYMPOSIUM_CONFIG.registrationFeePaymentNote}
                   </p>
                 </div>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                  {onGoToDashboard && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onGoToDashboard();
+                      }}
+                      className="min-h-[48px] w-full sm:w-auto px-7 py-3 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] transition-colors"
+                    >
+                      Go to Dashboard
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className={`min-h-[48px] w-full sm:w-auto px-7 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${
+                      onGoToDashboard
+                        ? 'border border-[#2C2C2C] bg-[#0A0A0A] text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800]'
+                        : 'bg-[#F5B800] text-[#0A0A0A] hover:bg-[#FFD54A]'
+                    }`}
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : !gateStatus.open ? (
+              /* Registrations Paused by Super Admin */
+              <div className="px-5 sm:px-8 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:pb-8 space-y-5 text-center overflow-y-auto">
+                <div className="w-14 h-14 mx-auto rounded-full bg-amber-500/15 border border-amber-500/50 flex items-center justify-center text-amber-400">
+                  <AlertCircle className="w-7 h-7" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-display text-2xl font-bold text-[#F5F5F5]">
+                    Registrations Paused
+                  </h3>
+                  <p className="text-sm text-[#A8A8A8] max-w-md mx-auto leading-relaxed">
+                    {gateStatus.pauseMessage ||
+                      'New registrations are temporarily paused by the organizers. Please check back shortly.'}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[48px] w-full sm:w-auto px-7 py-3 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] transition-colors"
+                  className="min-h-[48px] w-full sm:w-auto px-7 py-3 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] text-[#F5F5F5] text-xs font-bold uppercase tracking-wider hover:border-[#F5B800] hover:text-[#F5B800] transition-colors"
                 >
-                  Done
+                  Close
                 </button>
               </div>
             ) : (
@@ -449,10 +504,13 @@ export function RegistrationModal({
                         id="reg-email"
                         type="email"
                         required
+                        readOnly={Boolean(user?.email)}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@college.edu"
-                        className={inputClass}
+                        className={`${inputClass} ${
+                          user?.email ? 'opacity-80 cursor-not-allowed' : ''
+                        }`}
                       />
                     </div>
                     <div className="space-y-1.5">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ArrowUpRight } from 'lucide-react';
+import { ChevronDown, ArrowUpRight, LayoutDashboard, LogIn } from 'lucide-react';
 import { BRAND_ASSETS } from '../config/symposium';
 import { EVENT_CATEGORIES } from '../data/events';
 import { EventCategoryId, PageRoute } from '../types';
@@ -9,6 +9,9 @@ interface NavbarProps {
   activeCategory: EventCategoryId;
   onNavigate: (route: PageRoute, category?: EventCategoryId) => void;
   onQuickRegister: () => void;
+  isAuthenticated?: boolean;
+  userPhotoURL?: string | null;
+  onLoginClick?: () => void;
   introHidden?: boolean;
   introNonInteractive?: boolean;
 }
@@ -18,6 +21,9 @@ export function Navbar({
   activeCategory,
   onNavigate,
   onQuickRegister,
+  isAuthenticated = false,
+  userPhotoURL = null,
+  onLoginClick,
   introHidden = false,
   introNonInteractive = false,
 }: NavbarProps) {
@@ -228,17 +234,54 @@ export function Navbar({
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action + Mobile Drawer Trigger */}
-          <div data-intro-reveal className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={onQuickRegister}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 md:py-2.5 min-h-[40px] md:min-h-[42px] rounded-lg bg-[#F5B800] text-[#0A0A0A] text-[11px] sm:text-xs font-bold tracking-wider uppercase whitespace-nowrap shrink-0 hover:bg-[#FFD54A] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-6px_rgba(245,184,0,0.45)] active:scale-[0.97] transition-all duration-180"
-            >
-              <span>Register</span>
-              <span className="hidden sm:inline">Now</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </button>
+          {/* Zone 3: Auth/Dashboard + Primary Action + Mobile Drawer Trigger */}
+          <div data-intro-reveal className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {activeRoute !== 'admin' && activeRoute !== 'super-admin' && (
+              <>
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick('dashboard')}
+                    className={`hidden sm:inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] md:min-h-[42px] rounded-lg border text-xs font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 transition-all duration-180 ${
+                      activeRoute === 'dashboard'
+                        ? 'border-[#F5B800] bg-[#F5B800]/15 text-[#F5B800]'
+                        : 'border-[#2C2C2C] bg-[#161616]/90 text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800]'
+                    }`}
+                  >
+                    {userPhotoURL ? (
+                      <img
+                        src={userPhotoURL}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-4 h-4 rounded-full object-cover"
+                      />
+                    ) : (
+                      <LayoutDashboard className="w-3.5 h-3.5" />
+                    )}
+                    <span>Dashboard</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onLoginClick}
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] md:min-h-[42px] rounded-lg border border-[#2C2C2C] bg-[#161616]/90 text-[#F5F5F5] text-xs font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 hover:border-[#F5B800] hover:text-[#F5B800] transition-all duration-180"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>Login</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onQuickRegister}
+                  className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 md:py-2.5 min-h-[40px] md:min-h-[42px] rounded-lg bg-[#F5B800] text-[#0A0A0A] text-[11px] sm:text-xs font-bold tracking-wider uppercase whitespace-nowrap shrink-0 hover:bg-[#FFD54A] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-6px_rgba(245,184,0,0.45)] active:scale-[0.97] transition-all duration-180"
+                >
+                  <span>Register</span>
+                  <span className="hidden sm:inline">Now</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
 
             {/* Animated Hamburger-to-Close Button for Category & Quick Menu on Mobile */}
             <button
@@ -355,7 +398,29 @@ export function Navbar({
             })}
           </div>
 
-          <div className="pt-6 space-y-4">
+          <div className="pt-6 space-y-3">
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => handleNavClick('dashboard')}
+                className="w-full min-h-[48px] py-3 px-5 rounded-xl border border-[#F5B800]/60 bg-[#F5B800]/10 text-[#F5B800] font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 hover:bg-[#F5B800]/20 transition-colors"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Go to Dashboard</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onLoginClick?.();
+                }}
+                className="w-full min-h-[48px] py-3 px-5 rounded-xl border border-[#2C2C2C] bg-[#161616] text-[#F5F5F5] font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 hover:border-[#F5B800] hover:text-[#F5B800] transition-colors"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Login with Google</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -367,7 +432,7 @@ export function Navbar({
               <span>Register Now</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
-            <p className="text-xs text-[#A8A8A8] text-center">
+            <p className="text-xs text-[#A8A8A8] text-center pt-1">
               Department of IT · Easwari Engineering College
             </p>
           </div>

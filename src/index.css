@@ -308,3 +308,40 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Printable Organizer Certificates */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.4in;
+  }
+  body {
+    background: #fff !important;
+  }
+  .no-print,
+  header,
+  nav,
+  footer {
+    display: none !important;
+  }
+  .print-cert-overlay {
+    position: static !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+  .print-cert-stack {
+    display: block !important;
+  }
+  .print-certificate {
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .print-certificate:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
