@@ -49,12 +49,6 @@ function TrainerCardFront({
   return (
     <div className="relative h-full w-full rounded-[20px] p-[1px] bg-gradient-to-br from-[#FFD54A]/80 via-[#B8860B]/60 to-[#F5B800]/80 shadow-[0_14px_40px_rgba(0,0,0,0.55)]">
       <div className="relative h-full w-full rounded-[19px] bg-[#111111] flex flex-col justify-between p-4 sm:p-5 overflow-hidden">
-        {/* Top subtle accent line */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#FFD54A]/70 to-transparent"
-        />
-
         {/* Card Header: Category + Fee/Status */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">

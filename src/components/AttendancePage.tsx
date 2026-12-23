@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
@@ -6,10 +6,7 @@ import {
   Check,
   CheckCheck,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
-  Eye,
-  EyeOff,
   Loader2,
   Lock,
   ScanLine,
@@ -22,7 +19,6 @@ import {
   fetchOrganizerRegistration,
   getRegistrationMembers,
   getStoredOrganizerToken,
-  organizerLogin,
   setStoredOrganizerToken,
   toggleRegistrationVerification,
   updateParticipantAttendance,
@@ -52,13 +48,6 @@ export function AttendancePage({
 
   const [checkingSession, setCheckingSession] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-
-  // Login state
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loginLoading, setLoginLoading] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [shake, setShake] = useState(false);
 
   // Registration state
   const [registration, setRegistration] = useState<OrganizerRegistrationRecord | null>(null);
@@ -151,26 +140,6 @@ export function AttendancePage({
   }, [registration, members]);
 
   const allPresent = members.length > 0 && presentCount === members.length;
-
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!password.trim() || loginLoading) return;
-    setLoginError(null);
-    setLoginLoading(true);
-    try {
-      await organizerLogin(password);
-      setPassword('');
-      setAuthenticated(true);
-      onToast('success', 'Admin Portal Unlocked', 'Ready to mark attendance.');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to verify password.';
-      setLoginError(msg);
-      setShake(true);
-      window.setTimeout(() => setShake(false), 450);
-    } finally {
-      setLoginLoading(false);
-    }
-  };
 
   const handleValidate = async (): Promise<boolean> => {
     if (!registration || verifying) return false;
@@ -313,90 +282,24 @@ export function AttendancePage({
           initial={prefersReduced ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className={`w-full max-w-md rounded-2xl border border-[#2C2C2C] bg-[#161616] p-7 sm:p-9 shadow-[0_24px_70px_rgba(0,0,0,0.75)] ${
-            shake ? 'animate-shake' : ''
-          }`}
+          className="w-full max-w-md rounded-2xl border border-[#2C2C2C] bg-[#161616] p-7 sm:p-9 shadow-[0_24px_70px_rgba(0,0,0,0.75)] text-center space-y-5"
         >
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-xl border border-[#F5B800]/40 bg-[#F5B800]/10 flex items-center justify-center text-[#F5B800]">
-              <ClipboardCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#F5B800]">
-                Attendance Check-In
-              </p>
-              <h1 className="font-display text-2xl font-extrabold text-[#F5F5F5]">
-                Organizer Sign In
-              </h1>
-            </div>
+          <div className="w-14 h-14 mx-auto rounded-2xl border border-red-500/40 bg-red-950/30 flex items-center justify-center text-red-400">
+            <Lock className="w-7 h-7" />
           </div>
 
-          <p className="text-sm text-[#A8A8A8] leading-relaxed mb-6">
-            Enter the organizer password to open{' '}
-            {registrationId ? (
-              <span className="font-mono-tech text-xs text-[#FFD54A]">{registrationId}</span>
-            ) : (
-              'the attendance card'
-            )}{' '}
-            and mark attendance.
-          </p>
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            {loginError && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-500/50 bg-red-950/30 px-4 py-3 flex items-start gap-2.5 text-xs text-red-300"
-              >
-                <AlertTriangle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="attendance-organizer-password"
-                className="block font-mono-tech text-xs uppercase tracking-wider text-[#A8A8A8]"
-              >
-                Admin Password
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-[#A8A8A8] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="attendance-organizer-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
-                  className="w-full min-h-[46px] pl-10 pr-11 py-2.5 rounded-xl bg-[#0A0A0A] border border-[#2C2C2C] text-sm text-[#F5F5F5] placeholder:text-[#A8A8A8]/50 focus:border-[#F5B800] focus:outline-none transition-colors"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#A8A8A8] hover:text-[#F5B800] transition-colors"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loginLoading || !password.trim()}
-              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] disabled:opacity-60 transition-colors"
-            >
-              {loginLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verifying...</span>
-                </>
-              ) : (
-                <span>Unlock Check-In</span>
-              )}
-            </button>
-          </form>
+          <div className="space-y-2">
+            <p className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-red-400">
+              Access Restricted
+            </p>
+            <h1 className="font-display text-2xl font-extrabold text-[#F5F5F5]">
+              Admin Session Required
+            </h1>
+            <p className="text-sm text-[#A8A8A8] leading-relaxed">
+              This attendance check-in link can only be opened from a browser with an active,
+              authenticated admin session.
+            </p>
+          </div>
         </motion.div>
       </section>
     );
