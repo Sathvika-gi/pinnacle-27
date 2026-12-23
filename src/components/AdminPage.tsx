@@ -5,10 +5,14 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Database,
+  Download,
   Eye,
   EyeOff,
+  Image as ImageIcon,
   Loader2,
   Lock,
   LogOut,
@@ -28,6 +32,7 @@ import {
   deleteAdminUser,
   fetchAdminAuditLogs,
   fetchAdminOverview,
+  fetchAdminPaymentProof,
   fetchAdminRegistrations,
   fetchAdminUsers,
   getStoredAdminToken,
@@ -38,6 +43,7 @@ import {
   type AdminAuthUserRecord,
   type AdminOverview,
   type AdminRegistrationRecord,
+  type PaymentProofRecord,
 } from '../services/admin';
 
 type AdminTab = 'overview' | 'registrations' | 'users' | 'audit';
@@ -49,9 +55,28 @@ interface ConfirmTarget {
   sublabel: string;
 }
 
+interface ProofModalTarget {
+  proofId: string;
+  registrationId: string;
+  eventName: string;
+  leadName: string;
+}
+
 interface AdminPageProps {
   onExit: () => void;
   onToast: (type: ToastMessage['type'], title: string, description?: string) => void;
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function shortUid(uid: string): string {
+  if (uid.length <= 12) return uid;
+  return `${uid.slice(0, 6)}…${uid.slice(-4)}`;
 }
 
 function formatDateTime(iso: string | null): string {
@@ -86,6 +111,7 @@ function actionBadgeStyle(action: string): string {
 export function AdminPage({ onExit, onToast }: AdminPageProps) {
   const prefersReduced = useReducedMotion();
   const confirmCloseRef = useRef<HTMLButtonElement>(null);
+  const proofCloseRef = useRef<HTMLButtonElement>(null);
 
   const [checkingSession, setCheckingSession] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -117,10 +143,17 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
   const [eventFilter, setEventFilter] = useState('all');
   const [expandedRegId, setExpandedRegId] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState('');
+  const [expandedUserUid, setExpandedUserUid] = useState<string | null>(null);
 
   // Confirm delete modal
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Payment proof viewer modal
+  const [proofTarget, setProofTarget] = useState<ProofModalTarget | null>(null);
+  const [proofLoading, setProofLoading] = useState(false);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [proofData, setProofData] = useState<PaymentProofRecord | null>(null);
 
   const handleUnauthorized = useCallback(() => {
     setStoredAdminToken(null);
@@ -228,6 +261,56 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [confirmTarget, deleting]);
+
+  useEffect(() => {
+    if (!proofTarget) return;
+    proofCloseRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProofTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    let active = true;
+    setProofLoading(true);
+    setProofError(null);
+    setProofData(null);
+
+    fetchAdminPaymentProof(proofTarget.proofId)
+      .then((data) => {
+        if (!active) return;
+        setProofData(data);
+      })
+      .catch((err: Error & { status?: number }) => {
+        if (!active) return;
+        if (err.status === 401) {
+          setProofTarget(null);
+          handleUnauthorized();
+          return;
+        }
+        setProofError(err.message || 'Could not load payment proof image.');
+      })
+      .finally(() => {
+        if (active) setProofLoading(false);
+      });
+
+    return () => {
+      active = false;
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [proofTarget, handleUnauthorized]);
+
+  const openProofModal = useCallback((reg: AdminRegistrationRecord) => {
+    if (!reg.paymentProofId) return;
+    setProofTarget({
+      proofId: reg.paymentProofId,
+      registrationId: reg.id,
+      eventName: reg.eventName,
+      leadName: reg.leadName,
+    });
+  }, []);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -350,21 +433,76 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
     return names;
   }, [registrations]);
 
+  const userMaps = useMemo(() => {
+    const byUid = new Map<string, AdminAuthUserRecord>();
+    const byEmail = new Map<string, AdminAuthUserRecord>();
+    for (const u of users) {
+      byUid.set(u.uid, u);
+      const emailKey = (u.email ?? '').trim().toLowerCase();
+      if (emailKey) byEmail.set(emailKey, u);
+    }
+    return { byUid, byEmail };
+  }, [users]);
+
+  const getOwnerForRegistration = useCallback(
+    (reg: AdminRegistrationRecord): AdminAuthUserRecord | null => {
+      if (reg.participantUid) {
+        const byUid = userMaps.byUid.get(reg.participantUid);
+        if (byUid) return byUid;
+      }
+      const emailKey = reg.email.trim().toLowerCase();
+      if (emailKey) {
+        return userMaps.byEmail.get(emailKey) ?? null;
+      }
+      return null;
+    },
+    [userMaps]
+  );
+
+  const registrationsByUserUid = useMemo(() => {
+    const map = new Map<string, AdminRegistrationRecord[]>();
+    for (const u of users) {
+      map.set(u.uid, []);
+    }
+    for (const reg of registrations) {
+      const owner = getOwnerForRegistration(reg);
+      if (owner) {
+        const list = map.get(owner.uid);
+        if (list) list.push(reg);
+        else map.set(owner.uid, [reg]);
+      }
+    }
+    return map;
+  }, [users, registrations, getOwnerForRegistration]);
+
   const filteredRegistrations = useMemo(() => {
     const q = regSearch.trim().toLowerCase();
     return registrations.filter((r) => {
       if (eventFilter !== 'all' && r.eventName !== eventFilter) return false;
       if (!q) return true;
+      const owner = getOwnerForRegistration(r);
       return (
         r.id.toLowerCase().includes(q) ||
         r.leadName.toLowerCase().includes(q) ||
         r.email.toLowerCase().includes(q) ||
         r.college.toLowerCase().includes(q) ||
         r.eventName.toLowerCase().includes(q) ||
-        (r.teamName ?? '').toLowerCase().includes(q)
+        (r.teamName ?? '').toLowerCase().includes(q) ||
+        (r.participantUid ?? '').toLowerCase().includes(q) ||
+        (r.gender ?? '').toLowerCase().includes(q) ||
+        (r.members ?? []).some((m) => m.toLowerCase().includes(q)) ||
+        (r.memberDetails ?? []).some(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.phone.toLowerCase().includes(q) ||
+            m.college.toLowerCase().includes(q) ||
+            m.department.toLowerCase().includes(q)
+        ) ||
+        (owner?.displayName ?? '').toLowerCase().includes(q) ||
+        (owner?.email ?? '').toLowerCase().includes(q)
       );
     });
-  }, [registrations, regSearch, eventFilter]);
+  }, [registrations, regSearch, eventFilter, getOwnerForRegistration]);
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
@@ -821,9 +959,10 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
                     <tr className="border-b border-[#2C2C2C] bg-[#0A0A0A]/60 font-mono-tech text-[11px] uppercase tracking-wider text-[#A8A8A8]">
                       <th className="py-3.5 px-4">Ref ID</th>
                       <th className="py-3.5 px-4">Event</th>
+                      <th className="py-3.5 px-4">Owner Account</th>
                       <th className="py-3.5 px-4">Lead / Team</th>
                       <th className="py-3.5 px-4">College</th>
-                      <th className="py-3.5 px-4">Contact</th>
+                      <th className="py-3.5 px-4">Payment Proof</th>
                       <th className="py-3.5 px-4">Created</th>
                       <th className="py-3.5 px-4 text-right">Actions</th>
                     </tr>
@@ -831,12 +970,15 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
                   <tbody className="divide-y divide-[#2C2C2C] text-sm">
                     {filteredRegistrations.map((reg) => {
                       const expanded = expandedRegId === reg.id;
+                      const owner = getOwnerForRegistration(reg);
                       return (
                         <FragmentRow
                           key={reg.id}
                           reg={reg}
+                          owner={owner}
                           expanded={expanded}
                           onToggle={() => setExpandedRegId(expanded ? null : reg.id)}
+                          onViewProof={() => openProofModal(reg)}
                           onDelete={() =>
                             setConfirmTarget({
                               type: 'registration',
@@ -890,6 +1032,7 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
                   <thead>
                     <tr className="border-b border-[#2C2C2C] bg-[#0A0A0A]/60 font-mono-tech text-[11px] uppercase tracking-wider text-[#A8A8A8]">
                       <th className="py-3.5 px-4">User</th>
+                      <th className="py-3.5 px-4">Registrations</th>
                       <th className="py-3.5 px-4">Provider(s)</th>
                       <th className="py-3.5 px-4">UID</th>
                       <th className="py-3.5 px-4">Created</th>
@@ -898,73 +1041,28 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#2C2C2C] text-sm">
-                    {filteredUsers.map((u) => (
-                      <tr key={u.uid} className="hover:bg-[#0A0A0A]/40 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-3">
-                            {u.photoURL ? (
-                              <img
-                                src={u.photoURL}
-                                alt=""
-                                className="w-8 h-8 rounded-full border border-[#2C2C2C] object-cover"
-                              />
-                            ) : (
-                              <div className="w-8 h-8 rounded-full border border-[#2C2C2C] bg-[#0A0A0A] flex items-center justify-center font-mono-tech text-xs text-[#F5B800]">
-                                {(u.displayName || u.email || '?')[0].toUpperCase()}
-                              </div>
-                            )}
-                            <div>
-                              <p className="font-semibold text-[#F5F5F5]">
-                                {u.displayName || 'Unnamed User'}
-                              </p>
-                              <p className="text-xs text-[#A8A8A8]">{u.email || 'No email'}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="flex flex-wrap gap-1.5">
-                            {u.providerIds.length > 0 ? (
-                              u.providerIds.map((p) => (
-                                <span
-                                  key={p}
-                                  className="font-mono-tech text-[11px] px-2 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#FFD54A]"
-                                >
-                                  {p}
-                                </span>
-                              ))
-                            ) : (
-                              <span className="text-xs text-[#A8A8A8]">—</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono-tech text-xs text-[#A8A8A8]">
-                          {u.uid}
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-[#A8A8A8] whitespace-nowrap">
-                          {formatDateTime(u.createdAt)}
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-[#A8A8A8] whitespace-nowrap">
-                          {formatDateTime(u.lastSignInAt)}
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setConfirmTarget({
-                                type: 'user',
-                                id: u.uid,
-                                label: u.email || u.displayName || u.uid,
-                                sublabel: `UID: ${u.uid}`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/40 bg-red-500/10 text-xs font-semibold text-red-300 hover:bg-red-500/20 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredUsers.map((u) => {
+                      const userRegs = registrationsByUserUid.get(u.uid) ?? [];
+                      const expanded = expandedUserUid === u.uid;
+                      return (
+                        <UserFragmentRow
+                          key={u.uid}
+                          user={u}
+                          userRegs={userRegs}
+                          expanded={expanded}
+                          onToggle={() => setExpandedUserUid(expanded ? null : u.uid)}
+                          onViewProof={openProofModal}
+                          onDelete={() =>
+                            setConfirmTarget({
+                              type: 'user',
+                              id: u.uid,
+                              label: u.email || u.displayName || u.uid,
+                              sublabel: `UID: ${u.uid}`,
+                            })
+                          }
+                        />
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1024,6 +1122,164 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
           </div>
         )}
       </div>
+
+      {/* Payment Proof Viewer Modal */}
+      <AnimatePresence>
+        {proofTarget && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-proof-modal-title"
+            className="fixed inset-0 z-[135] flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={prefersReduced ? undefined : { opacity: 0 }}
+              onClick={() => setProofTarget(null)}
+              className="absolute inset-0 bg-black/85 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.2 }}
+              className="relative z-10 w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border border-[#2C2C2C] bg-[#161616] shadow-[0_24px_70px_rgba(0,0,0,0.92)] overflow-hidden"
+            >
+              {/* Header */}
+              <div className="px-5 py-4 border-b border-[#2C2C2C] flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl border border-[#F5B800]/40 bg-[#F5B800]/10 flex items-center justify-center text-[#F5B800] shrink-0">
+                    <ImageIcon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3
+                      id="payment-proof-modal-title"
+                      className="font-display text-base sm:text-lg font-bold text-[#F5F5F5] truncate"
+                    >
+                      Payment Proof
+                    </h3>
+                    <p className="text-xs text-[#A8A8A8] truncate">
+                      <span className="font-mono-tech text-[#FFD54A]">
+                        {proofTarget.registrationId}
+                      </span>{' '}
+                      · {proofTarget.leadName} · {proofTarget.eventName}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  ref={proofCloseRef}
+                  type="button"
+                  aria-label="Close payment proof dialog"
+                  onClick={() => setProofTarget(null)}
+                  className="p-2 rounded-lg text-[#A8A8A8] hover:text-[#F5F5F5] hover:bg-[#0A0A0A] transition-colors shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-5 overflow-y-auto flex-1 space-y-4">
+                {proofLoading && (
+                  <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#A8A8A8]">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#F5B800]" />
+                    <span className="font-mono-tech text-xs uppercase tracking-wider">
+                      Fetching payment screenshot...
+                    </span>
+                  </div>
+                )}
+
+                {!proofLoading && proofError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-red-500/40 bg-red-950/30 p-4 flex items-start gap-3 text-sm text-red-200"
+                  >
+                    <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-red-300">Unable to load payment proof</p>
+                      <p className="text-xs text-red-200/80 mt-1">{proofError}</p>
+                    </div>
+                  </div>
+                )}
+
+                {!proofLoading && !proofError && proofData && (
+                  <>
+                    <div className="rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] p-2 flex items-center justify-center overflow-hidden">
+                      <img
+                        src={proofData.dataUrl}
+                        alt={`Payment proof for ${proofTarget.registrationId}`}
+                        className="max-h-[55vh] w-auto max-w-full rounded-lg object-contain"
+                      />
+                    </div>
+
+                    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs rounded-xl border border-[#2C2C2C] bg-[#0A0A0A]/80 p-4">
+                      <div className="min-w-0">
+                        <dt className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
+                          Filename
+                        </dt>
+                        <dd
+                          className="text-[#F5F5F5] truncate"
+                          title={proofData.fileName || 'payment-proof'}
+                        >
+                          {proofData.fileName || 'payment-proof'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
+                          Dimensions
+                        </dt>
+                        <dd className="font-mono-tech text-[#F5F5F5]">
+                          {proofData.width && proofData.height
+                            ? `${proofData.width} × ${proofData.height} px`
+                            : '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
+                          Size (Orig → Saved)
+                        </dt>
+                        <dd className="font-mono-tech text-[#FFD54A]">
+                          {formatBytes(proofData.originalSize)} →{' '}
+                          {formatBytes(proofData.compressedSize)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
+                          Uploaded
+                        </dt>
+                        <dd className="text-[#F5F5F5]">
+                          {formatDateTime(proofData.createdAt)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="px-5 py-3.5 border-t border-[#2C2C2C] bg-[#0A0A0A]/40 flex items-center justify-end gap-2.5 shrink-0">
+                {proofData && (
+                  <a
+                    href={proofData.dataUrl}
+                    download={proofData.fileName || `payment-proof-${proofData.registrationId}.webp`}
+                    className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setProofTarget(null)}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] text-xs font-semibold text-[#F5F5F5] hover:border-[#F5B800] transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
@@ -1119,12 +1375,25 @@ export function AdminPage({ onExit, onToast }: AdminPageProps) {
 
 interface FragmentRowProps {
   reg: AdminRegistrationRecord;
+  owner: AdminAuthUserRecord | null;
   expanded: boolean;
   onToggle: () => void;
+  onViewProof: () => void;
   onDelete: () => void;
 }
 
-function FragmentRow({ reg, expanded, onToggle, onDelete }: FragmentRowProps) {
+function FragmentRow({
+  reg,
+  owner,
+  expanded,
+  onToggle,
+  onViewProof,
+  onDelete,
+}: FragmentRowProps) {
+  const memberDetails = reg.memberDetails ?? [];
+  const legacyMembers = reg.members ?? [];
+  const memberNames =
+    memberDetails.length > 0 ? memberDetails.map((m) => m.name) : legacyMembers;
   return (
     <>
       <tr className="hover:bg-[#0A0A0A]/40 transition-colors">
@@ -1136,18 +1405,79 @@ function FragmentRow({ reg, expanded, onToggle, onDelete }: FragmentRowProps) {
           <p className="text-xs text-[#A8A8A8]">{reg.category}</p>
         </td>
         <td className="py-3.5 px-4">
-          <p className="font-semibold text-[#F5F5F5]">{reg.leadName}</p>
-          {reg.teamName && <p className="text-xs text-[#FFD54A]">{reg.teamName}</p>}
+          {owner ? (
+            <div>
+              <p className="text-xs font-semibold text-[#F5F5F5]">
+                {owner.displayName || 'Unnamed User'}
+              </p>
+              <p className="text-[11px] text-[#A8A8A8]">{owner.email || reg.email}</p>
+              <p className="font-mono-tech text-[10px] text-[#FFD54A]/80">
+                UID: {shortUid(owner.uid)}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-xs text-[#F5F5F5]">{reg.email}</p>
+              <p className="font-mono-tech text-[10px] text-[#A8A8A8]">
+                {reg.participantUid ? `UID: ${shortUid(reg.participantUid)}` : 'No linked UID'}
+              </p>
+            </div>
+          )}
+        </td>
+        <td className="py-3.5 px-4">
+          {reg.teamName ? (
+            <>
+              <p className="text-base font-bold text-[#F5F5F5] leading-snug">
+                {reg.teamName}
+              </p>
+              <p className="text-[11px] text-[#F5B800]/80 mt-0.5">
+                Leader: <span>{reg.leadName}</span>
+                {reg.gender && (
+                  <span className="ml-1.5 font-mono-tech text-[10px] px-1.5 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8]">
+                    {reg.gender}
+                  </span>
+                )}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-[#F5F5F5]">
+              <span className="font-semibold">{reg.leadName}</span>
+              {reg.gender && (
+                <span className="ml-1.5 font-mono-tech text-[10px] px-1.5 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8]">
+                  {reg.gender}
+                </span>
+              )}
+            </p>
+          )}
+          {memberNames.length > 0 && (
+            <p className="text-[11px] text-[#A8A8A8] mt-0.5">
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]/80 mr-1">
+                Members:
+              </span>
+              {memberNames.join(', ')}
+            </p>
+          )}
         </td>
         <td className="py-3.5 px-4">
           <p className="text-xs text-[#F5F5F5]">{reg.college}</p>
           <p className="text-xs text-[#A8A8A8]">
             {reg.department} · {reg.yearOfStudy}
           </p>
+          <p className="font-mono-tech text-[11px] text-[#A8A8A8] mt-0.5">{reg.phone}</p>
         </td>
-        <td className="py-3.5 px-4">
-          <p className="text-xs text-[#F5F5F5]">{reg.email}</p>
-          <p className="font-mono-tech text-xs text-[#A8A8A8]">{reg.phone}</p>
+        <td className="py-3.5 px-4 whitespace-nowrap">
+          {reg.paymentProofId ? (
+            <button
+              type="button"
+              onClick={onViewProof}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#F5B800]/50 bg-[#F5B800]/10 text-xs font-semibold text-[#FFD54A] hover:bg-[#F5B800]/20 transition-colors"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>View Proof</span>
+            </button>
+          ) : (
+            <span className="text-xs text-[#A8A8A8]/70 italic">No proof</span>
+          )}
         </td>
         <td className="py-3.5 px-4 text-xs text-[#A8A8A8] whitespace-nowrap">
           {formatDateTime(reg.createdAt)}
@@ -1174,17 +1504,13 @@ function FragmentRow({ reg, expanded, onToggle, onDelete }: FragmentRowProps) {
       </tr>
       {expanded && (
         <tr className="bg-[#0A0A0A]/70">
-          <td colSpan={7} className="px-5 py-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <td colSpan={8} className="px-5 py-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               <div>
                 <p className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
-                  Team Members
+                  Leader Gender
                 </p>
-                <p className="text-[#F5F5F5]">
-                  {reg.members && reg.members.length > 0
-                    ? reg.members.join(', ')
-                    : 'Solo / no additional members'}
-                </p>
+                <p className="text-[#F5F5F5]">{reg.gender || '—'}</p>
               </div>
               <div>
                 <p className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
@@ -1196,11 +1522,248 @@ function FragmentRow({ reg, expanded, onToggle, onDelete }: FragmentRowProps) {
               </div>
               <div>
                 <p className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
-                  Event ID
+                  Event ID / Proof ID
                 </p>
                 <p className="font-mono-tech text-[#FFD54A]">{reg.eventId}</p>
+                {reg.paymentProofId && (
+                  <p className="font-mono-tech text-[11px] text-[#A8A8A8] mt-0.5 break-all">
+                    Proof: {reg.paymentProofId}
+                  </p>
+                )}
+              </div>
+              <div>
+                <p className="font-mono-tech uppercase tracking-wider text-[#A8A8A8] mb-1">
+                  Owner Contact / UID
+                </p>
+                <p className="text-[#F5F5F5]">{reg.email}</p>
+                <p className="font-mono-tech text-[11px] text-[#A8A8A8] mt-0.5 break-all">
+                  {reg.participantUid || 'Not recorded'}
+                </p>
               </div>
             </div>
+
+            <div className="pt-3 border-t border-[#2C2C2C]/80">
+              <p className="font-mono-tech text-[11px] uppercase tracking-wider text-[#A8A8A8] mb-2">
+                Team Members
+              </p>
+              {memberDetails.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                  {memberDetails.map((m, idx) => (
+                    <div
+                      key={`${reg.id}-md-${idx}`}
+                      className="rounded-xl border border-[#2C2C2C] bg-[#161616] px-3.5 py-2.5 space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#F5F5F5] truncate">
+                          {m.name}
+                        </span>
+                        {m.gender && (
+                          <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8] shrink-0">
+                            {m.gender}
+                          </span>
+                        )}
+                      </div>
+                      {m.phone && (
+                        <p className="font-mono-tech text-[11px] text-[#FFD54A]/90">
+                          {m.phone}
+                        </p>
+                      )}
+                      {m.department && (
+                        <p className="text-[11px] text-[#A8A8A8] truncate">
+                          {m.department}
+                        </p>
+                      )}
+                      {m.college && (
+                        <p className="text-[11px] text-[#A8A8A8] truncate">
+                          {m.college}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : legacyMembers.length > 0 ? (
+                <p className="text-xs text-[#F5F5F5]">{legacyMembers.join(', ')}</p>
+              ) : (
+                <p className="text-xs text-[#A8A8A8] italic">
+                  Solo / no additional members
+                </p>
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+interface UserFragmentRowProps {
+  user: AdminAuthUserRecord;
+  userRegs: AdminRegistrationRecord[];
+  expanded: boolean;
+  onToggle: () => void;
+  onViewProof: (reg: AdminRegistrationRecord) => void;
+  onDelete: () => void;
+}
+
+function UserFragmentRow({
+  user: u,
+  userRegs,
+  expanded,
+  onToggle,
+  onViewProof,
+  onDelete,
+}: UserFragmentRowProps) {
+  return (
+    <>
+      <tr className="hover:bg-[#0A0A0A]/40 transition-colors">
+        <td className="py-3.5 px-4">
+          <div className="flex items-center gap-3">
+            {u.photoURL ? (
+              <img
+                src={u.photoURL}
+                alt=""
+                className="w-8 h-8 rounded-full border border-[#2C2C2C] object-cover"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-full border border-[#2C2C2C] bg-[#0A0A0A] flex items-center justify-center font-mono-tech text-xs text-[#F5B800]">
+                {(u.displayName || u.email || '?')[0].toUpperCase()}
+              </div>
+            )}
+            <div>
+              <p className="font-semibold text-[#F5F5F5]">
+                {u.displayName || 'Unnamed User'}
+              </p>
+              <p className="text-xs text-[#A8A8A8]">{u.email || 'No email'}</p>
+            </div>
+          </div>
+        </td>
+        <td className="py-3.5 px-4 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={onToggle}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              userRegs.length > 0
+                ? 'border-[#F5B800]/40 bg-[#F5B800]/10 text-[#FFD54A] hover:bg-[#F5B800]/20'
+                : 'border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8] hover:text-[#F5F5F5]'
+            }`}
+          >
+            <span className="font-mono-tech tabular-nums">{userRegs.length}</span>
+            <span>{userRegs.length === 1 ? 'reg' : 'regs'}</span>
+            {expanded ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </td>
+        <td className="py-3.5 px-4">
+          <div className="flex flex-wrap gap-1.5">
+            {u.providerIds.length > 0 ? (
+              u.providerIds.map((p) => (
+                <span
+                  key={p}
+                  className="font-mono-tech text-[11px] px-2 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#FFD54A]"
+                >
+                  {p}
+                </span>
+              ))
+            ) : (
+              <span className="text-xs text-[#A8A8A8]">—</span>
+            )}
+          </div>
+        </td>
+        <td className="py-3.5 px-4 font-mono-tech text-xs text-[#A8A8A8]" title={u.uid}>
+          {shortUid(u.uid)}
+        </td>
+        <td className="py-3.5 px-4 text-xs text-[#A8A8A8] whitespace-nowrap">
+          {formatDateTime(u.createdAt)}
+        </td>
+        <td className="py-3.5 px-4 text-xs text-[#A8A8A8] whitespace-nowrap">
+          {formatDateTime(u.lastSignInAt)}
+        </td>
+        <td className="py-3.5 px-4 text-right">
+          <button
+            type="button"
+            onClick={onDelete}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/40 bg-red-500/10 text-xs font-semibold text-red-300 hover:bg-red-500/20 transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete</span>
+          </button>
+        </td>
+      </tr>
+      {expanded && (
+        <tr className="bg-[#0A0A0A]/70">
+          <td colSpan={7} className="px-5 py-4">
+            {userRegs.length === 0 ? (
+              <p className="text-xs text-[#A8A8A8] italic">
+                No event registrations are linked to this account.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="font-mono-tech text-[11px] uppercase tracking-wider text-[#A8A8A8]">
+                  Registrations Owned by {u.displayName || u.email || shortUid(u.uid)} (
+                  {userRegs.length})
+                </p>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  {userRegs.map((reg) => {
+                    const memberNames =
+                      reg.memberDetails && reg.memberDetails.length > 0
+                        ? reg.memberDetails.map((m) => m.name)
+                        : reg.members ?? [];
+                    return (
+                      <div
+                        key={reg.id}
+                        className="rounded-xl border border-[#2C2C2C] bg-[#161616] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 min-w-0 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-[#F5F5F5]">
+                              {reg.eventName}
+                            </span>
+                            <span className="font-mono-tech text-[11px] text-[#F5B800]">
+                              {reg.id}
+                            </span>
+                          </div>
+                          {reg.teamName && (
+                            <p className="text-[11px] text-[#FFD54A]">
+                              Team: {reg.teamName}
+                            </p>
+                          )}
+                          <p className="text-[11px] text-[#A8A8A8]">
+                            <span className="text-[#F5B800]/90">Lead:</span> {reg.leadName}
+                            {reg.gender ? ` (${reg.gender})` : ''}
+                            {memberNames.length > 0 && (
+                              <>
+                                {' · '}
+                                <span className="text-[#A8A8A8]">Members:</span>{' '}
+                                {memberNames.join(', ')}
+                              </>
+                            )}
+                          </p>
+                        </div>
+                        <div className="shrink-0">
+                          {reg.paymentProofId ? (
+                            <button
+                              type="button"
+                              onClick={() => onViewProof(reg)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#F5B800]/50 bg-[#F5B800]/10 text-xs font-semibold text-[#FFD54A] hover:bg-[#F5B800]/20 transition-colors"
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" />
+                              <span>View Proof</span>
+                            </button>
+                          ) : (
+                            <span className="text-xs text-[#A8A8A8]/70 italic">
+                              No proof
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </td>
         </tr>
       )}

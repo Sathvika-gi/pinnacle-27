@@ -1,3 +1,8 @@
+import type { TeamMemberDetail } from '../types';
+import type { PaymentProofRecord } from './admin';
+
+export type { PaymentProofRecord };
+
 export interface OrganizerEventStat {
   eventId: string;
   total: number;
@@ -10,8 +15,10 @@ export interface OrganizerRegistrationRecord {
   eventName: string;
   category: string;
   leadName: string;
+  gender?: string;
   teamName?: string;
   members?: string[];
+  memberDetails?: TeamMemberDetail[];
   college: string;
   department: string;
   yearOfStudy: string;
@@ -19,6 +26,8 @@ export interface OrganizerRegistrationRecord {
   phone: string;
   inGameId?: string;
   badmintonFormat?: string;
+  participantUid?: string;
+  paymentProofId?: string;
   createdAt: string | null;
   verified: boolean;
   verifiedAt: string | null;
@@ -117,6 +126,18 @@ export async function fetchOrganizerEventRegistrations(
   return data.registrations;
 }
 
+export async function fetchOrganizerPaymentProof(
+  proofId: string,
+  token?: string | null
+): Promise<PaymentProofRecord> {
+  const data = await organizerRequest<{ ok: true; proof: PaymentProofRecord }>(
+    `/api/organizer/payment-proofs/${encodeURIComponent(proofId)}`,
+    {},
+    token
+  );
+  return data.proof;
+}
+
 export async function toggleRegistrationVerification(
   id: string,
   verified: boolean
@@ -131,6 +152,81 @@ export async function toggleRegistrationVerification(
     body: JSON.stringify({ verified }),
   });
   return { id: data.id, verified: data.verified, verifiedAt: data.verifiedAt };
+}
+
+export async function fetchOrganizerRegistration(
+  id: string
+): Promise<OrganizerRegistrationRecord> {
+  const data = await organizerRequest<{
+    ok: true;
+    registration: OrganizerRegistrationRecord;
+  }>(`/api/organizer/registrations/${encodeURIComponent(id)}`);
+  return data.registration;
+}
+
+export interface NormalizedMember {
+  name: string;
+  isLead: boolean;
+  memberIndex: number;
+  phone?: string;
+  college?: string;
+  department?: string;
+  gender?: string;
+}
+
+export function getRegistrationMembers(reg: OrganizerRegistrationRecord): NormalizedMember[] {
+  const lead: NormalizedMember = {
+    name: reg.leadName,
+    isLead: true,
+    memberIndex: 0,
+    phone: reg.phone,
+    college: reg.college,
+    department: reg.department,
+    gender: reg.gender,
+  };
+
+  if (reg.memberDetails && reg.memberDetails.length > 0) {
+    return [
+      lead,
+      ...reg.memberDetails
+        .filter((m) => m.name.trim().length > 0)
+        .map((m, idx) => ({
+          name: m.name.trim(),
+          isLead: false,
+          memberIndex: idx + 1,
+          phone: m.phone.trim() || undefined,
+          college: m.college.trim() || undefined,
+          department: m.department.trim() || undefined,
+          gender: m.gender.trim() || undefined,
+        })),
+    ];
+  }
+
+  return [
+    lead,
+    ...(reg.members ?? [])
+      .map((m) => m.trim())
+      .filter((m) => m.length > 0)
+      .map((name, idx) => ({ name, isLead: false, memberIndex: idx + 1 })),
+  ];
+}
+
+export function extractRegistrationIdFromQr(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Match #/attendance/<id> or /attendance/<id> inside full URLs or relative paths
+  const routeMatch = trimmed.match(/(?:#\/|\/)attendance\/([A-Za-z0-9_-]{4,64})(?:[/?#]|$)/i);
+  if (routeMatch?.[1]) {
+    return decodeURIComponent(routeMatch[1]);
+  }
+
+  // Fallback: direct registration ID
+  if (/^[A-Za-z0-9_-]{4,64}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  return null;
 }
 
 export async function updateParticipantAttendance(

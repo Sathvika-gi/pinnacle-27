@@ -9,11 +9,49 @@ import {
   where,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../lib/firebase';
+import {
+  ALLOWED_GENDERS,
+  validateCollegeName,
+  validateGender,
+  validatePersonName,
+  validatePhone,
+  validateYearOfStudy,
+  type Gender,
+} from '../utils/validation';
 import type {
   EventScheduleOverride,
   ParticipantProfile,
   ParticipantRegistration,
+  TeamMemberDetail,
 } from '../types';
+
+function parseGender(value: unknown): Gender | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return (ALLOWED_GENDERS as readonly string[]).includes(trimmed)
+    ? (trimmed as Gender)
+    : undefined;
+}
+
+function parseMemberDetails(value: unknown): TeamMemberDetail[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const parsed: TeamMemberDetail[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const m = item as Record<string, unknown>;
+    const name = typeof m.name === 'string' ? m.name.trim() : '';
+    if (!name) continue;
+    parsed.push({
+      name,
+      phone: typeof m.phone === 'string' ? m.phone.trim() : '',
+      college: typeof m.college === 'string' ? m.college.trim() : '',
+      department: typeof m.department === 'string' ? m.department.trim() : '',
+      yearOfStudy: typeof m.yearOfStudy === 'string' ? m.yearOfStudy.trim() : undefined,
+      gender: parseGender(m.gender) ?? 'Do not disclose',
+    });
+  }
+  return parsed.length > 0 ? parsed : undefined;
+}
 
 function toIso(value: unknown): string | null {
   if (!value) return null;
@@ -52,6 +90,7 @@ export async function getParticipantProfile(
     college,
     yearOfStudy,
     department: typeof d.department === 'string' ? d.department : '',
+    gender: parseGender(d.gender),
     profileComplete,
     createdAt: toIso(d.createdAt),
     updatedAt: toIso(d.updatedAt),
@@ -67,6 +106,7 @@ export interface SaveParticipantProfileInput {
   college: string;
   yearOfStudy: string;
   department?: string;
+  gender: Gender;
 }
 
 export async function saveParticipantProfile(
@@ -77,20 +117,19 @@ export async function saveParticipantProfile(
   const phone = input.phone.trim();
   const yearOfStudy = input.yearOfStudy.trim();
   const department = input.department?.trim() ?? '';
+  const gender = String(input.gender ?? '').trim();
   const email = input.email.trim();
 
-  if (displayName.length < 2) {
-    throw new Error('Please enter your full name.');
-  }
-  if (college.length < 2) {
-    throw new Error('Please enter your college name.');
-  }
-  if (phone.replace(/\D/g, '').length < 7) {
-    throw new Error('Please enter a valid phone number.');
-  }
-  if (!yearOfStudy) {
-    throw new Error('Please select your year of study.');
-  }
+  const nameErr = validatePersonName(displayName, 'Full name');
+  if (nameErr) throw new Error(nameErr);
+  const collegeErr = validateCollegeName(college);
+  if (collegeErr) throw new Error(collegeErr);
+  const phoneErr = validatePhone(phone);
+  if (phoneErr) throw new Error(phoneErr);
+  const yearErr = validateYearOfStudy(yearOfStudy);
+  if (yearErr) throw new Error(yearErr);
+  const genderErr = validateGender(gender);
+  if (genderErr) throw new Error(genderErr);
 
   const db = getFirebaseDb();
   const ref = doc(db, 'participants', input.uid);
@@ -104,6 +143,7 @@ export async function saveParticipantProfile(
     college,
     yearOfStudy,
     department,
+    gender,
     profileComplete: true,
     updatedAt: serverTimestamp(),
   };
@@ -129,6 +169,7 @@ export async function saveParticipantProfile(
     college,
     yearOfStudy,
     department,
+    gender: gender as Gender,
     profileComplete: true,
     updatedAt: new Date().toISOString(),
   };
@@ -143,9 +184,11 @@ function mapRegistrationDoc(id: string, d: Record<string, unknown>): Participant
     leadName: String(d.leadName ?? ''),
     teamName: typeof d.teamName === 'string' ? d.teamName : undefined,
     members: Array.isArray(d.members) ? d.members.map(String) : undefined,
+    memberDetails: parseMemberDetails(d.memberDetails),
     college: String(d.college ?? ''),
     department: String(d.department ?? ''),
     yearOfStudy: String(d.yearOfStudy ?? ''),
+    gender: parseGender(d.gender),
     email: String(d.email ?? ''),
     phone: String(d.phone ?? ''),
     inGameId: typeof d.inGameId === 'string' ? d.inGameId : undefined,

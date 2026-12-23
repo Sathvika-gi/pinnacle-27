@@ -4,26 +4,28 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarClock,
-  CheckCircle2,
-  Clock,
   GraduationCap,
   Loader2,
   LogOut,
   Mail,
-  MapPin,
   Pencil,
   Phone,
   RefreshCw,
   UserCircle2,
-  Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   getEventScheduleOverrides,
   getParticipantRegistrations,
 } from '../services/participants';
+import { getRegistrationSettings } from '../services/registrations';
 import { ALL_EVENTS } from '../data/events';
 import { MagneticButton } from './MagneticButton';
+import { RegistrationModal } from './RegistrationModal';
+import {
+  ExpandedTrainerCardModal,
+  TrainerRegistrationCard,
+} from './TrainerRegistrationCard';
 import type { EventScheduleOverride, ParticipantRegistration } from '../types';
 
 interface DashboardPageProps {
@@ -46,9 +48,13 @@ export function DashboardPage({
 
   const [registrations, setRegistrations] = useState<ParticipantRegistration[]>([]);
   const [schedules, setSchedules] = useState<Record<string, EventScheduleOverride>>({});
+  const [registrationsOpen, setRegistrationsOpen] = useState(true);
   const [loadingData, setLoadingData] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [expandedReg, setExpandedReg] = useState<ParticipantRegistration | null>(null);
+  const [expandedOriginRect, setExpandedOriginRect] = useState<DOMRect | null>(null);
+  const [editingReg, setEditingReg] = useState<ParticipantRegistration | null>(null);
 
   const loadDashboardData = useCallback(
     async (isRefresh = false) => {
@@ -60,12 +66,14 @@ export function DashboardPage({
         setLoadingData(true);
       }
       try {
-        const [regs, scheds] = await Promise.all([
+        const [regs, scheds, gate] = await Promise.all([
           getParticipantRegistrations(user.uid, user.email),
           getEventScheduleOverrides(),
+          getRegistrationSettings(),
         ]);
         setRegistrations(regs);
         setSchedules(scheds);
+        setRegistrationsOpen(gate.open);
       } catch (err) {
         setErrorMsg(
           err instanceof Error ? err.message : 'Could not load your registered events.'
@@ -249,7 +257,7 @@ export function DashboardPage({
           </div>
 
           {/* Profile Info Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 pt-2">
             <div className="rounded-xl border border-[#2C2C2C] bg-[#161616]/85 backdrop-blur-sm p-4 flex items-start gap-3">
               <Mail className="w-4 h-4 text-[#F5B800] shrink-0 mt-0.5" />
               <div className="min-w-0">
@@ -294,6 +302,18 @@ export function DashboardPage({
                 </p>
                 <p className="text-sm text-[#F5F5F5] truncate mt-0.5">
                   {profile?.yearOfStudy || 'Not added yet'}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#2C2C2C] bg-[#161616]/85 backdrop-blur-sm p-4 flex items-start gap-3">
+              <UserCircle2 className="w-4 h-4 text-[#F5B800] shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#A8A8A8]">
+                  Gender
+                </p>
+                <p className="text-sm text-[#F5F5F5] truncate mt-0.5">
+                  {profile?.gender || 'Not added yet'}
                 </p>
               </div>
             </div>
@@ -391,134 +411,66 @@ export function DashboardPage({
               </MagneticButton>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {registrations.map((reg, idx) => {
                 const eventMeta = ALL_EVENTS.find((e) => e.id === reg.eventId);
                 const override = schedules[reg.eventId];
-                const venue = override?.venue || 'To be announced';
-                const time = override?.time || 'To be announced';
-                const isUpdated = Boolean(override?.venue || override?.time);
+                const canEdit = Boolean(
+                  registrationsOpen && eventMeta && eventMeta.maxMembers > 1
+                );
 
                 return (
-                  <motion.article
+                  <TrainerRegistrationCard
                     key={reg.id}
-                    initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.4,
-                      delay: Math.min(idx * 0.05, 0.3),
-                      ease: [0.22, 1, 0.36, 1],
+                    registration={reg}
+                    eventMeta={eventMeta}
+                    schedule={override}
+                    index={idx}
+                    hidden={expandedReg?.id === reg.id}
+                    onSelect={(rect) => {
+                      setExpandedOriginRect(rect);
+                      setExpandedReg(reg);
                     }}
-                    className="group relative rounded-2xl border border-[#2C2C2C] bg-[#161616]/90 p-5 sm:p-6 flex flex-col gap-5 hover:border-[#F5B800]/60 transition-colors shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <span className="inline-block font-mono-tech text-[10px] uppercase tracking-[0.18em] px-2.5 py-1 rounded-full bg-[#F5B800]/12 border border-[#F5B800]/30 text-[#F5B800]">
-                          {reg.category}
-                        </span>
-                        <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#F5F5F5] pt-1">
-                          {reg.eventName}
-                        </h3>
-                        <p className="font-mono-tech text-[11px] text-[#A8A8A8]">
-                          Ref: <span className="text-[#F5F5F5]">{reg.id}</span>
-                        </p>
-                      </div>
-
-                      {reg.verified ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/12 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono-tech uppercase tracking-wider shrink-0">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Verified</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0A0A0A] border border-[#2C2C2C] text-[#A8A8A8] text-[11px] font-mono-tech uppercase tracking-wider shrink-0">
-                          <span>Registered</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Venue & Time Block */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A]/90 p-3.5">
-                      <div className="flex items-start gap-2.5">
-                        <MapPin
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
-                            override?.venue ? 'text-[#F5B800]' : 'text-[#A8A8A8]'
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]">
-                            Venue
-                          </p>
-                          <p
-                            className={`text-sm mt-0.5 ${
-                              override?.venue
-                                ? 'text-[#F5F5F5] font-medium'
-                                : 'text-[#A8A8A8] italic'
-                            }`}
-                          >
-                            {venue}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2.5">
-                        <Clock
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
-                            override?.time ? 'text-[#F5B800]' : 'text-[#A8A8A8]'
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]">
-                            Time
-                          </p>
-                          <p
-                            className={`text-sm mt-0.5 ${
-                              override?.time
-                                ? 'text-[#F5F5F5] font-medium'
-                                : 'text-[#A8A8A8] italic'
-                            }`}
-                          >
-                            {override?.date ? `${override.date} · ` : ''}
-                            {time}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Team / Registration Meta */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A8A8A8] border-t border-[#2C2C2C]/80 pt-3.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Users className="w-3.5 h-3.5 text-[#F5B800] shrink-0" />
-                        <span className="truncate">
-                          {reg.teamName
-                            ? `Team: ${reg.teamName}`
-                            : `Participant: ${reg.leadName}`}
-                        </span>
-                      </div>
-                      {eventMeta && (
-                        <span className="font-mono-tech text-[11px] text-[#A8A8A8] shrink-0">
-                          {eventMeta.feeLabel}
-                        </span>
-                      )}
-                    </div>
-
-                    {reg.members && reg.members.length > 0 && (
-                      <p className="text-xs text-[#A8A8A8] -mt-2">
-                        Members: {[reg.leadName, ...reg.members].join(', ')}
-                      </p>
-                    )}
-
-                    {!isUpdated && (
-                      <p className="font-mono-tech text-[10px] text-[#A8A8A8]/80 uppercase tracking-wider">
-                        Venue and time will update automatically once finalized
-                      </p>
-                    )}
-                  </motion.article>
+                    canEdit={canEdit}
+                    onEdit={() => setEditingReg(reg)}
+                  />
                 );
               })}
             </div>
           )}
         </div>
       </section>
+
+      <ExpandedTrainerCardModal
+        registration={expandedReg}
+        eventMeta={expandedReg ? ALL_EVENTS.find((e) => e.id === expandedReg.eventId) : undefined}
+        schedule={expandedReg ? schedules[expandedReg.eventId] : undefined}
+        originRect={expandedOriginRect}
+        onClose={() => setExpandedReg(null)}
+        canEdit={Boolean(
+          expandedReg &&
+            registrationsOpen &&
+            (ALL_EVENTS.find((e) => e.id === expandedReg.eventId)?.maxMembers ?? 1) > 1
+        )}
+        onEdit={() => {
+          if (!expandedReg) return;
+          setEditingReg(expandedReg);
+          setExpandedReg(null);
+        }}
+      />
+
+      <RegistrationModal
+        event={editingReg ? ALL_EVENTS.find((e) => e.id === editingReg.eventId) ?? null : null}
+        editingRegistration={editingReg}
+        onClose={() => setEditingReg(null)}
+        onSuccessToast={(title, description) => onToast('success', title, description)}
+        onUpdated={(updated) => {
+          setRegistrations((prev) =>
+            prev.map((r) => (r.id === updated.id ? updated : r))
+          );
+          setExpandedReg((prev) => (prev?.id === updated.id ? updated : prev));
+        }}
+      />
     </div>
   );
 }

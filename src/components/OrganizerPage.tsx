@@ -12,14 +12,18 @@ import {
   Eye,
   EyeOff,
   Filter,
+  Image as ImageIcon,
   Loader2,
   Lock,
   LogOut,
+  Maximize2,
   RefreshCw,
   ScanLine,
+  Search,
   ShieldCheck,
   User,
   Users,
+  X,
 } from 'lucide-react';
 import { ALL_EVENTS } from '../data/events';
 import { SYMPOSIUM_CONFIG } from '../config/symposium';
@@ -27,6 +31,8 @@ import { ToastMessage } from '../types';
 import {
   fetchOrganizerEventRegistrations,
   fetchOrganizerEventStats,
+  fetchOrganizerPaymentProof,
+  getRegistrationMembers,
   getStoredOrganizerToken,
   organizerLogin,
   setStoredOrganizerToken,
@@ -35,7 +41,9 @@ import {
   verifyOrganizerSession,
   type OrganizerEventStat,
   type OrganizerRegistrationRecord,
+  type PaymentProofRecord,
 } from '../services/organizer';
+import { QrScannerModal } from './QrScannerModal';
 
 type EventViewMode = 'teams' | 'participants';
 
@@ -54,6 +62,7 @@ interface FlattenedParticipant {
   memberIndex: number;
   name: string;
   isLead: boolean;
+  gender?: string;
   teamName?: string;
   college: string;
   department: string;
@@ -63,6 +72,13 @@ interface FlattenedParticipant {
   createdAt: string | null;
   verified: boolean;
   present: boolean;
+  paymentProofId?: string;
+}
+
+interface ProofModalTarget {
+  proofId: string;
+  registrationId: string;
+  leadName: string;
 }
 
 const ORGANIZER_EVENTS: OrganizerEventCardMeta[] = [
@@ -88,17 +104,8 @@ interface OrganizerPageProps {
   initialEventId?: string | null;
   onExit: () => void;
   onSelectEventHash: (eventId: string | null) => void;
+  onOpenAttendance: (registrationId: string) => void;
   onToast: (type: ToastMessage['type'], title: string, description?: string) => void;
-}
-
-function getRegistrationMembers(reg: OrganizerRegistrationRecord): { name: string; isLead: boolean; memberIndex: number }[] {
-  return [
-    { name: reg.leadName, isLead: true, memberIndex: 0 },
-    ...(reg.members ?? [])
-      .map((m) => m.trim())
-      .filter((m) => m.length > 0)
-      .map((name, idx) => ({ name, isLead: false, memberIndex: idx + 1 })),
-  ];
 }
 
 function formatDateParts(iso: string | null): { date: string; time: string } {
@@ -130,10 +137,175 @@ function escapeCsvCell(value: string): string {
   return value;
 }
 
+const proofRecordCache = new Map<string, PaymentProofRecord>();
+const proofInflightCache = new Map<string, Promise<PaymentProofRecord>>();
+
+function clearProofCache(): void {
+  proofRecordCache.clear();
+  proofInflightCache.clear();
+}
+
+function getCachedOrganizerPaymentProof(
+  proofId: string,
+  forceRefresh = false
+): Promise<PaymentProofRecord> {
+  if (!forceRefresh) {
+    const cached = proofRecordCache.get(proofId);
+    if (cached) return Promise.resolve(cached);
+    const inflight = proofInflightCache.get(proofId);
+    if (inflight) return inflight;
+  }
+
+  const req = fetchOrganizerPaymentProof(proofId)
+    .then((record) => {
+      proofRecordCache.set(proofId, record);
+      proofInflightCache.delete(proofId);
+      return record;
+    })
+    .catch((err) => {
+      proofInflightCache.delete(proofId);
+      throw err;
+    });
+
+  proofInflightCache.set(proofId, req);
+  return req;
+}
+
+interface ProofThumbnailPreviewProps {
+  proofId: string;
+  alt: string;
+  size?: 'sm' | 'md';
+  onExpand: () => void;
+  onUnauthorized: () => void;
+}
+
+function ProofThumbnailPreview({
+  proofId,
+  alt,
+  size = 'sm',
+  onExpand,
+  onUnauthorized,
+}: ProofThumbnailPreviewProps) {
+  const containerRef = useRef<HTMLButtonElement>(null);
+  const [dataUrl, setDataUrl] = useState<string | null>(
+    () => proofRecordCache.get(proofId)?.dataUrl ?? null
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => !proofRecordCache.has(proofId)
+  );
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const cached = proofRecordCache.get(proofId);
+    if (cached) {
+      setDataUrl(cached.dataUrl);
+      setLoading(false);
+      setFailed(false);
+      return;
+    }
+
+    let cancelled = false;
+    let started = false;
+    let observer: IntersectionObserver | null = null;
+    let timerId: number | null = null;
+
+    setLoading(true);
+    setFailed(false);
+    setDataUrl(null);
+
+    const startFetch = () => {
+      if (cancelled || started) return;
+      started = true;
+      observer?.disconnect();
+      observer = null;
+
+      getCachedOrganizerPaymentProof(proofId)
+        .then((record) => {
+          if (!cancelled) {
+            setDataUrl(record.dataUrl);
+            setLoading(false);
+          }
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          const e = err as Error & { status?: number };
+          if (e.status === 401) {
+            onUnauthorized();
+            return;
+          }
+          setFailed(true);
+          setLoading(false);
+        });
+    };
+
+    const el = containerRef.current;
+    if (typeof IntersectionObserver !== 'undefined' && el) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            startFetch();
+          }
+        },
+        { rootMargin: '160px' }
+      );
+      observer.observe(el);
+    } else {
+      timerId = window.setTimeout(startFetch, 0);
+    }
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [proofId, onUnauthorized]);
+
+  const sizeClass = size === 'md' ? 'w-14 h-14' : 'w-10 h-10';
+
+  return (
+    <button
+      ref={containerRef}
+      type="button"
+      onClick={onExpand}
+      aria-label={`Expand payment proof for ${alt}`}
+      title="Click to expand proof"
+      className={`group relative ${sizeClass} rounded-lg overflow-hidden border border-[#2C2C2C] bg-[#0A0A0A] hover:border-[#F5B800] focus:outline-none focus:ring-2 focus:ring-[#F5B800]/60 transition-colors shrink-0 flex items-center justify-center`}
+    >
+      {loading ? (
+        <span
+          aria-label="Loading proof preview"
+          className="w-full h-full flex items-center justify-center bg-[#161616]/80 animate-pulse"
+        >
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F5B800]/70" />
+        </span>
+      ) : dataUrl && !failed ? (
+        <>
+          <img
+            src={dataUrl}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/0 group-hover:bg-black/45 transition-colors flex items-center justify-center"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-[#FFD54A] opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+          </span>
+        </>
+      ) : (
+        <ImageIcon className="w-4 h-4 text-[#A8A8A8] group-hover:text-[#F5B800] transition-colors" />
+      )}
+    </button>
+  );
+}
+
 export function OrganizerPage({
   initialEventId,
   onExit,
   onSelectEventHash,
+  onOpenAttendance,
   onToast,
 }: OrganizerPageProps) {
   const prefersReduced = useReducedMotion();
@@ -161,8 +333,11 @@ export function OrganizerPage({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [savingAttendanceKey, setSavingAttendanceKey] = useState<string | null>(null);
+  const [proofTarget, setProofTarget] = useState<ProofModalTarget | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   // Filters
+  const [searchQuery, setSearchQuery] = useState('');
   const [institutionFilter, setInstitutionFilter] = useState('all');
   const [validationFilter, setValidationFilter] = useState<'all' | 'valid' | 'pending'>('all');
   const [attendanceFilter, setAttendanceFilter] = useState<'all' | 'present' | 'absent'>('all');
@@ -172,10 +347,12 @@ export function OrganizerPage({
   }, [initialEventId]);
 
   const handleUnauthorized = useCallback(() => {
+    clearProofCache();
     setStoredOrganizerToken(null);
     setAuthenticated(false);
     setStats([]);
     setRegistrations([]);
+    setProofTarget(null);
   }, []);
 
   const loadStats = useCallback(async () => {
@@ -279,6 +456,7 @@ export function OrganizerPage({
 
   const handleSelectEvent = (eventId: string) => {
     setViewMode('teams');
+    setSearchQuery('');
     setInstitutionFilter('all');
     setValidationFilter('all');
     setAttendanceFilter('all');
@@ -289,6 +467,7 @@ export function OrganizerPage({
   const handleBackToCards = () => {
     setSelectedEventId(null);
     setRegistrations([]);
+    setProofTarget(null);
     onSelectEventHash(null);
   };
 
@@ -377,15 +556,17 @@ export function OrganizerPage({
           memberIndex: m.memberIndex,
           name: m.name,
           isLead: m.isLead,
+          gender: m.gender,
           teamName: reg.teamName,
-          college: reg.college,
-          department: reg.department,
-          yearOfStudy: reg.yearOfStudy,
+          college: m.college || reg.college,
+          department: m.department || reg.department,
+          yearOfStudy: m.isLead ? reg.yearOfStudy : '—',
           email: reg.email,
-          phone: reg.phone,
+          phone: m.phone || reg.phone,
           createdAt: reg.createdAt,
           verified: reg.verified,
           present: Boolean(reg.attendance?.[String(m.memberIndex)]),
+          paymentProofId: reg.paymentProofId,
         });
       }
     }
@@ -412,31 +593,47 @@ export function OrganizerPage({
   }, [registrations]);
 
   const filteredRegistrations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return registrations.filter((reg) => {
       if (institutionFilter !== 'all' && reg.college.trim() !== institutionFilter) return false;
       if (validationFilter === 'valid' && !reg.verified) return false;
       if (validationFilter === 'pending' && reg.verified) return false;
+      if (q) {
+        const matchesTeam = (reg.teamName ?? '').toLowerCase().includes(q);
+        const matchesLead = reg.leadName.toLowerCase().includes(q);
+        const matchesId = reg.id.toLowerCase().includes(q);
+        if (!matchesTeam && !matchesLead && !matchesId) return false;
+      }
       return true;
     });
-  }, [registrations, institutionFilter, validationFilter]);
+  }, [registrations, institutionFilter, validationFilter, searchQuery]);
 
   const filteredParticipants = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return participantsList.filter((p) => {
       if (institutionFilter !== 'all' && p.college.trim() !== institutionFilter) return false;
       if (validationFilter === 'valid' && !p.verified) return false;
       if (validationFilter === 'pending' && p.verified) return false;
       if (attendanceFilter === 'present' && !p.present) return false;
       if (attendanceFilter === 'absent' && p.present) return false;
+      if (q) {
+        const matchesName = p.name.toLowerCase().includes(q);
+        const matchesTeam = (p.teamName ?? '').toLowerCase().includes(q);
+        const matchesId = p.registrationId.toLowerCase().includes(q);
+        if (!matchesName && !matchesTeam && !matchesId) return false;
+      }
       return true;
     });
-  }, [participantsList, institutionFilter, validationFilter, attendanceFilter]);
+  }, [participantsList, institutionFilter, validationFilter, attendanceFilter, searchQuery]);
 
   const hasActiveFilters =
+    searchQuery.trim() !== '' ||
     institutionFilter !== 'all' ||
     validationFilter !== 'all' ||
     (viewMode === 'participants' && attendanceFilter !== 'all');
 
   const resetFilters = () => {
+    setSearchQuery('');
     setInstitutionFilter('all');
     setValidationFilter('all');
     setAttendanceFilter('all');
@@ -449,6 +646,7 @@ export function OrganizerPage({
       const headers = [
         'Participant Name',
         'Role',
+        'Gender',
         'Team Name',
         'Reference ID',
         'College',
@@ -464,6 +662,7 @@ export function OrganizerPage({
         [
           p.name,
           p.isLead ? 'Lead' : `Member ${p.memberIndex + 1}`,
+          p.gender ?? '',
           p.teamName ?? '',
           p.registrationId,
           p.college,
@@ -494,6 +693,7 @@ export function OrganizerPage({
       'Reference ID',
       'Validation',
       'Lead Name',
+      'Leader Gender',
       'Team Name',
       'Team Members',
       'Attendance',
@@ -507,12 +707,24 @@ export function OrganizerPage({
     const rows = filteredRegistrations.map((r) => {
       const members = getRegistrationMembers(r);
       const marked = members.filter((m) => r.attendance?.[String(m.memberIndex)]).length;
+      const membersSummary =
+        r.memberDetails && r.memberDetails.length > 0
+          ? r.memberDetails
+              .map(
+                (m) =>
+                  `${m.name} (${[m.gender, m.phone, m.department, m.college]
+                    .filter(Boolean)
+                    .join(', ')})`
+              )
+              .join('; ')
+          : (r.members ?? []).join('; ');
       return [
         r.id,
         r.verified ? 'Valid' : 'Pending',
         r.leadName,
+        r.gender ?? '',
         r.teamName ?? '',
-        (r.members ?? []).join('; '),
+        membersSummary,
         `${marked}/${members.length} present`,
         r.college,
         r.department,
@@ -683,6 +895,14 @@ export function OrganizerPage({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
+              onClick={() => setScannerOpen(true)}
+              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] transition-colors"
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              <span>Scan QR</span>
+            </button>
+            <button
+              type="button"
               onClick={() =>
                 selectedEventId ? void loadEventRegistrations(selectedEventId) : void loadStats()
               }
@@ -832,7 +1052,40 @@ export function OrganizerPage({
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+                <div className="relative flex-1 sm:flex-initial sm:w-64 min-w-[200px]">
+                  <Search
+                    aria-hidden="true"
+                    className="w-3.5 h-3.5 text-[#A8A8A8]/80 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      viewMode === 'teams'
+                        ? 'Search by team name or ID...'
+                        : 'Search by participant name or ID...'
+                    }
+                    aria-label={
+                      viewMode === 'teams'
+                        ? 'Search teams by team name or ID'
+                        : 'Search participants by name or ID'
+                    }
+                    autoComplete="off"
+                    className="w-full min-h-[40px] pl-9 pr-8 py-2 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] text-xs text-[#F5F5F5] placeholder:text-[#A8A8A8]/60 focus:outline-none focus:border-[#F5B800] transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      className="p-1 rounded-md text-[#A8A8A8] hover:text-[#F5F5F5] absolute right-2 top-1/2 -translate-y-1/2 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
                 {hasActiveFilters && (
                   <button
                     type="button"
@@ -931,6 +1184,7 @@ export function OrganizerPage({
                         </th>
                         <th className="py-3.5 px-4">Contact</th>
                         <th className="py-3.5 px-4">Registered</th>
+                        <th className="py-3.5 px-4">Proof</th>
                         <th className="py-3.5 px-4">
                           <ColumnFilterHeader
                             label="Validation"
@@ -949,7 +1203,7 @@ export function OrganizerPage({
                     <tbody className="divide-y divide-[#2C2C2C] text-sm">
                       {filteredRegistrations.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="p-10 text-center text-sm text-[#A8A8A8]">
+                          <td colSpan={8} className="p-10 text-center text-sm text-[#A8A8A8]">
                             No team registrations match the selected filters.
                           </td>
                         </tr>
@@ -969,6 +1223,15 @@ export function OrganizerPage({
                               onToggleAttendance={(memberIndex, memberName, nextPresent) =>
                                 void handleToggleAttendance(reg.id, memberIndex, memberName, nextPresent)
                               }
+                              onViewProof={() => {
+                                if (!reg.paymentProofId) return;
+                                setProofTarget({
+                                  proofId: reg.paymentProofId,
+                                  registrationId: reg.id,
+                                  leadName: reg.leadName,
+                                });
+                              }}
+                              onUnauthorized={handleUnauthorized}
                             />
                           );
                         })
@@ -1007,6 +1270,7 @@ export function OrganizerPage({
                           />
                         </th>
                         <th className="py-3.5 px-4">Registered</th>
+                        <th className="py-3.5 px-4">Proof</th>
                         <th className="py-3.5 px-4">
                           <ColumnFilterHeader
                             label="Validation"
@@ -1025,7 +1289,7 @@ export function OrganizerPage({
                     <tbody className="divide-y divide-[#2C2C2C] text-sm">
                       {filteredParticipants.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="p-10 text-center text-sm text-[#A8A8A8]">
+                          <td colSpan={7} className="p-10 text-center text-sm text-[#A8A8A8]">
                             No participants match the selected filters.
                           </td>
                         </tr>
@@ -1054,15 +1318,22 @@ export function OrganizerPage({
                               />
                             </td>
                             <td className="py-3.5 px-4">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <p className="font-semibold text-[#F5F5F5]">{p.name}</p>
                                 {p.isLead && (
                                   <span className="font-mono-tech text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#F5B800]/40 bg-[#F5B800]/10 text-[#FFD54A]">
                                     Lead
                                   </span>
                                 )}
+                                {p.gender && (
+                                  <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8]">
+                                    {p.gender}
+                                  </span>
+                                )}
                               </div>
-                              <p className="text-xs text-[#A8A8A8]">{p.email}</p>
+                              <p className="text-xs text-[#A8A8A8]">
+                                {p.isLead ? p.email : p.phone}
+                              </p>
                             </td>
                             <td className="py-3.5 px-4">
                               <p className="text-xs font-semibold text-[#FFD54A]">
@@ -1075,7 +1346,9 @@ export function OrganizerPage({
                             <td className="py-3.5 px-4">
                               <p className="text-xs text-[#F5F5F5]">{p.college}</p>
                               <p className="text-xs text-[#A8A8A8]">
-                                {p.department} · {p.yearOfStudy}
+                                {p.yearOfStudy !== '—'
+                                  ? `${p.department} · ${p.yearOfStudy}`
+                                  : p.department}
                               </p>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
@@ -1083,6 +1356,27 @@ export function OrganizerPage({
                               <p className="font-mono-tech text-[11px] text-[#A8A8A8]">
                                 {dateParts.time}
                               </p>
+                            </td>
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              {p.paymentProofId ? (
+                                <ProofThumbnailPreview
+                                  proofId={p.paymentProofId}
+                                  alt={p.name}
+                                  size="sm"
+                                  onExpand={() =>
+                                    setProofTarget({
+                                      proofId: p.paymentProofId!,
+                                      registrationId: p.registrationId,
+                                      leadName: p.name,
+                                    })
+                                  }
+                                  onUnauthorized={handleUnauthorized}
+                                />
+                              ) : (
+                                <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]/70">
+                                  No proof
+                                </span>
+                              )}
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               {p.verified ? (
@@ -1109,6 +1403,22 @@ export function OrganizerPage({
           </div>
         )}
       </div>
+
+      <PaymentProofModal
+        target={proofTarget}
+        prefersReduced={Boolean(prefersReduced)}
+        onClose={() => setProofTarget(null)}
+        onUnauthorized={handleUnauthorized}
+      />
+
+      <QrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScan={(regId) => {
+          setScannerOpen(false);
+          onOpenAttendance(regId);
+        }}
+      />
     </section>
   );
 }
@@ -1263,6 +1573,8 @@ interface EventParticipantRowProps {
   onToggleExpand: () => void;
   onToggleVerify: () => void;
   onToggleAttendance: (memberIndex: number, memberName: string, nextPresent: boolean) => void;
+  onViewProof: () => void;
+  onUnauthorized: () => void;
 }
 
 function EventParticipantRow({
@@ -1274,6 +1586,8 @@ function EventParticipantRow({
   onToggleExpand,
   onToggleVerify,
   onToggleAttendance,
+  onViewProof,
+  onUnauthorized,
 }: EventParticipantRowProps) {
   const allMembers = getRegistrationMembers(reg);
   const dateParts = formatDateParts(reg.createdAt);
@@ -1285,8 +1599,32 @@ function EventParticipantRow({
           {reg.id}
         </td>
         <td className="py-3.5 px-4">
-          <p className="font-semibold text-[#F5F5F5]">{reg.leadName}</p>
-          {reg.teamName && <p className="text-xs text-[#FFD54A]">{reg.teamName}</p>}
+          {reg.teamName ? (
+            <>
+              <p className="text-base font-bold text-[#F5F5F5] leading-snug">
+                {reg.teamName}
+              </p>
+              <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <p className="text-[11px] text-[#F5B800]/80">
+                  Leader: <span>{reg.leadName}</span>
+                </p>
+                {reg.gender && (
+                  <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8]">
+                    {reg.gender}
+                  </span>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-sm font-semibold text-[#F5F5F5]">{reg.leadName}</p>
+              {reg.gender && (
+                <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8]">
+                  {reg.gender}
+                </span>
+              )}
+            </div>
+          )}
         </td>
         <td className="py-3.5 px-4">
           <p className="text-xs text-[#F5F5F5]">{reg.college}</p>
@@ -1301,6 +1639,21 @@ function EventParticipantRow({
         <td className="py-3.5 px-4 whitespace-nowrap">
           <p className="text-xs text-[#F5F5F5]">{dateParts.date}</p>
           <p className="font-mono-tech text-[11px] text-[#A8A8A8]">{dateParts.time}</p>
+        </td>
+        <td className="py-3.5 px-4 whitespace-nowrap">
+          {reg.paymentProofId ? (
+            <ProofThumbnailPreview
+              proofId={reg.paymentProofId}
+              alt={reg.leadName}
+              size="sm"
+              onExpand={onViewProof}
+              onUnauthorized={onUnauthorized}
+            />
+          ) : (
+            <span className="inline-flex items-center px-2 py-1 rounded-lg border border-[#2C2C2C] bg-[#0A0A0A]/60 font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]/70">
+              No proof
+            </span>
+          )}
         </td>
         <td className="py-3.5 px-4">
           <AnimatePresence mode="wait" initial={false}>
@@ -1396,7 +1749,7 @@ function EventParticipantRow({
       </tr>
       {expanded && (
         <tr className="bg-[#0A0A0A]/70">
-          <td colSpan={7} className="px-5 py-4">
+          <td colSpan={8} className="px-5 py-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {allMembers.map((member) => {
                 const present = Boolean(reg.attendance?.[String(member.memberIndex)]);
@@ -1404,18 +1757,18 @@ function EventParticipantRow({
                 return (
                   <div
                     key={`${reg.id}-member-${member.memberIndex}`}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                    className={`flex items-start justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
                       present
                         ? 'border-emerald-500/40 bg-emerald-950/15'
                         : 'border-[#2C2C2C] bg-[#161616]'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg border border-[#F5B800]/30 bg-[#F5B800]/10 flex items-center justify-center text-[#F5B800] shrink-0">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg border border-[#F5B800]/30 bg-[#F5B800]/10 flex items-center justify-center text-[#F5B800] shrink-0 mt-0.5">
                         <User className="w-4 h-4" />
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#A8A8A8]">
                             Member {member.memberIndex + 1}
                           </span>
@@ -1424,10 +1777,24 @@ function EventParticipantRow({
                               Lead
                             </span>
                           )}
+                          {member.gender && (
+                            <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded border border-[#2C2C2C] bg-[#0A0A0A] text-[#A8A8A8]">
+                              {member.gender}
+                            </span>
+                          )}
                         </div>
                         <p className="text-sm font-semibold text-[#F5F5F5] truncate">
                           {member.name}
                         </p>
+                        {(member.phone || member.department || member.college) && (
+                          <div className="text-[11px] text-[#A8A8A8] space-y-0.5 pt-0.5">
+                            {member.phone && (
+                              <p className="font-mono-tech text-[#F5F5F5]/85">{member.phone}</p>
+                            )}
+                            {member.department && <p className="truncate">{member.department}</p>}
+                            {member.college && <p className="truncate">{member.college}</p>}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <AttendanceCheckButton
@@ -1440,9 +1807,230 @@ function EventParticipantRow({
                 );
               })}
             </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#2C2C2C]/80">
+              <div className="flex items-center gap-2 text-xs text-[#A8A8A8]">
+                <ImageIcon className="w-3.5 h-3.5 text-[#F5B800]" />
+                <span>Payment Proof:</span>
+                {reg.paymentProofId ? (
+                  <span className="font-mono-tech text-[11px] text-[#F5F5F5]">
+                    {reg.paymentProofId}
+                  </span>
+                ) : (
+                  <span className="font-mono-tech text-[11px] text-[#A8A8A8]/70">No proof uploaded</span>
+                )}
+              </div>
+              {reg.paymentProofId && (
+                <ProofThumbnailPreview
+                  proofId={reg.paymentProofId}
+                  alt={reg.leadName}
+                  size="md"
+                  onExpand={onViewProof}
+                  onUnauthorized={onUnauthorized}
+                />
+              )}
+            </div>
           </td>
         </tr>
       )}
     </>
+  );
+}
+
+interface PaymentProofModalProps {
+  target: ProofModalTarget | null;
+  prefersReduced: boolean;
+  onClose: () => void;
+  onUnauthorized: () => void;
+}
+
+function PaymentProofModal({
+  target,
+  prefersReduced,
+  onClose,
+  onUnauthorized,
+}: PaymentProofModalProps) {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const [proof, setProof] = useState<PaymentProofRecord | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  useEffect(() => {
+    if (!target) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      closeBtnRef.current?.focus();
+    }, 0);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [target, onClose]);
+
+  useEffect(() => {
+    if (!target) {
+      setProof(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const cached = reloadNonce === 0 ? proofRecordCache.get(target.proofId) : undefined;
+    if (cached) {
+      setProof(cached);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setProof(null);
+
+    getCachedOrganizerPaymentProof(target.proofId, reloadNonce > 0)
+      .then((record) => {
+        if (!cancelled) setProof(record);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const e = err as Error & { status?: number };
+        if (e.status === 401) {
+          onUnauthorized();
+          return;
+        }
+        setError(e.message || 'Unable to load payment proof screenshot.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [target, reloadNonce, onUnauthorized]);
+
+  return (
+    <AnimatePresence>
+      {target && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="organizer-proof-modal-title"
+          initial={prefersReduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={prefersReduced ? undefined : { opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 pb-24 sm:p-6 bg-black/80 backdrop-blur-sm"
+        >
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border border-[#2C2C2C] bg-[#161616] shadow-[0_28px_80px_rgba(0,0,0,0.85)] overflow-hidden"
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#2C2C2C] bg-[#0A0A0A]/70">
+              <div className="min-w-0">
+                <p className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#F5B800]">
+                  Payment Proof · {target.registrationId}
+                </p>
+                <h2
+                  id="organizer-proof-modal-title"
+                  className="font-display text-lg font-bold text-[#F5F5F5] truncate"
+                >
+                  {target.leadName}
+                </h2>
+              </div>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={onClose}
+                aria-label="Close payment proof modal"
+                className="w-9 h-9 rounded-xl border border-[#2C2C2C] bg-[#161616] flex items-center justify-center text-[#A8A8A8] hover:border-[#F5B800] hover:text-[#F5B800] transition-colors shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {loading ? (
+                <div className="py-16 flex flex-col items-center justify-center gap-3 text-sm text-[#A8A8A8]">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#F5B800]" />
+                  <span>Loading payment proof screenshot...</span>
+                </div>
+              ) : error ? (
+                <div className="py-10 px-4 flex flex-col items-center justify-center gap-4 text-center">
+                  <div className="rounded-xl border border-red-500/40 bg-red-950/25 px-4 py-3 text-sm text-red-200 flex items-center gap-2.5 max-w-md">
+                    <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReloadNonce((n) => n + 1)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] text-xs font-semibold text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800] transition-colors"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              ) : proof ? (
+                <div className="rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] p-3 flex items-center justify-center overflow-hidden">
+                  <img
+                    src={proof.dataUrl}
+                    alt={`Payment proof for ${target.leadName} (${target.registrationId})`}
+                    className="max-h-[70vh] w-auto max-w-full object-contain rounded-lg"
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            {/* Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-[#2C2C2C] bg-[#0A0A0A]/70">
+              <p className="font-mono-tech text-[11px] text-[#A8A8A8] truncate">
+                {proof?.createdAt ? `Uploaded ${formatDateTimeCombined(proof.createdAt)}` : `Proof ID: ${target.proofId}`}
+              </p>
+              <div className="flex items-center gap-2.5">
+                {proof && (
+                  <a
+                    href={proof.dataUrl}
+                    download={proof.fileName || `payment-proof-${target.registrationId}`}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-xl border border-[#2C2C2C] bg-[#161616] text-xs font-semibold text-[#F5F5F5] hover:border-[#F5B800]/50 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

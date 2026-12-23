@@ -1,3 +1,5 @@
+import type { TeamMemberDetail } from '../types';
+
 export interface FirebaseAdminStatus {
   configured: boolean;
   projectId: string | null;
@@ -31,8 +33,10 @@ export interface AdminRegistrationRecord {
   eventName: string;
   category: string;
   leadName: string;
+  gender?: string;
   teamName?: string;
   members?: string[];
+  memberDetails?: TeamMemberDetail[];
   college: string;
   department: string;
   yearOfStudy: string;
@@ -40,6 +44,24 @@ export interface AdminRegistrationRecord {
   phone: string;
   inGameId?: string;
   badmintonFormat?: string;
+  participantUid?: string;
+  paymentProofId?: string;
+  createdAt: string | null;
+}
+
+export interface PaymentProofRecord {
+  id: string;
+  registrationId: string;
+  eventId: string;
+  eventName: string;
+  participantUid: string;
+  fileName: string;
+  mimeType: string;
+  originalSize: number;
+  compressedSize: number;
+  width: number;
+  height: number;
+  dataUrl: string;
   createdAt: string | null;
 }
 
@@ -171,6 +193,18 @@ export async function fetchAdminRegistrations(): Promise<AdminRegistrationRecord
     '/api/admin/registrations'
   );
   return data.registrations;
+}
+
+export async function fetchAdminPaymentProof(
+  proofId: string,
+  token?: string | null
+): Promise<PaymentProofRecord> {
+  const data = await adminRequest<{ ok: true; proof: PaymentProofRecord }>(
+    `/api/admin/payment-proofs/${encodeURIComponent(proofId)}`,
+    {},
+    token
+  );
+  return data.proof;
 }
 
 export async function deleteAdminRegistration(id: string): Promise<void> {

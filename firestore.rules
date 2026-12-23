@@ -28,6 +28,7 @@ service cloud.firestore {
           'phone',
           'college',
           'yearOfStudy',
+          'gender',
           'profileComplete',
           'updatedAt'
         ])
@@ -40,6 +41,7 @@ service cloud.firestore {
           'college',
           'yearOfStudy',
           'department',
+          'gender',
           'profileComplete',
           'createdAt',
           'updatedAt'
@@ -52,6 +54,7 @@ service cloud.firestore {
         && request.resource.data.college is string && request.resource.data.college.size() >= 2 && request.resource.data.college.size() <= 200
         && request.resource.data.yearOfStudy is string && request.resource.data.yearOfStudy.size() > 0 && request.resource.data.yearOfStudy.size() <= 30
         && (!('department' in request.resource.data) || (request.resource.data.department is string && request.resource.data.department.size() <= 150))
+        && request.resource.data.gender in ['Male', 'Female', 'Do not disclose']
         && request.resource.data.profileComplete is bool
         && request.resource.data.updatedAt == request.time
         && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time || resource.data.createdAt == request.resource.data.createdAt);
@@ -76,6 +79,7 @@ service cloud.firestore {
           'college',
           'department',
           'yearOfStudy',
+          'gender',
           'email',
           'phone',
           'participantUid',
@@ -89,14 +93,17 @@ service cloud.firestore {
           'leadName',
           'teamName',
           'members',
+          'memberDetails',
           'college',
           'department',
           'yearOfStudy',
+          'gender',
           'email',
           'phone',
           'inGameId',
           'badmintonFormat',
           'participantUid',
+          'paymentProofId',
           'createdAt'
         ])
         && request.resource.data.id == registrationId
@@ -108,13 +115,16 @@ service cloud.firestore {
         && request.resource.data.college is string && request.resource.data.college.size() >= 2 && request.resource.data.college.size() <= 200
         && request.resource.data.department is string && request.resource.data.department.size() >= 2 && request.resource.data.department.size() <= 150
         && request.resource.data.yearOfStudy is string && request.resource.data.yearOfStudy.size() > 0 && request.resource.data.yearOfStudy.size() <= 30
+        && request.resource.data.gender in ['Male', 'Female', 'Do not disclose']
         && request.resource.data.email is string && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') && request.resource.data.email.size() <= 150
         && request.resource.data.phone is string && request.resource.data.phone.size() >= 7 && request.resource.data.phone.size() <= 30
         && request.resource.data.createdAt == request.time
         && (!('teamName' in request.resource.data) || (request.resource.data.teamName is string && request.resource.data.teamName.size() <= 120))
         && (!('members' in request.resource.data) || (request.resource.data.members is list && request.resource.data.members.size() <= 10))
+        && (!('memberDetails' in request.resource.data) || (request.resource.data.memberDetails is list && request.resource.data.memberDetails.size() <= 10))
         && (!('inGameId' in request.resource.data) || (request.resource.data.inGameId is string && request.resource.data.inGameId.size() <= 200))
-        && (!('badmintonFormat' in request.resource.data) || (request.resource.data.badmintonFormat in ['Singles', 'Doubles']));
+        && (!('badmintonFormat' in request.resource.data) || (request.resource.data.badmintonFormat in ['Singles', 'Doubles']))
+        && (!('paymentProofId' in request.resource.data) || (request.resource.data.paymentProofId is string && request.resource.data.paymentProofId.size() > 0 && request.resource.data.paymentProofId.size() <= 120));
 
       // Participants can read ONLY their own registrations for the dashboard.
       // Super Admins manage all registrations through the server-side firebase-admin API.
@@ -122,6 +132,79 @@ service cloud.firestore {
         resource.data.participantUid == request.auth.uid
         || (request.auth.token.email != null && resource.data.email == request.auth.token.email)
       );
+      // Allow the registering participant (leader) to edit team name and team members
+      // while registrations are open. Payment proofs, verification, attendance, and IDs remain immutable.
+      allow update: if
+        request.auth != null
+        && resource.data.participantUid == request.auth.uid
+        && (
+          !exists(/databases/$(database)/documents/settings/registrations)
+          || get(/databases/$(database)/documents/settings/registrations).data.open != false
+        )
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'teamName',
+          'members',
+          'memberDetails'
+        ])
+        && (!('teamName' in request.resource.data) || (request.resource.data.teamName is string && request.resource.data.teamName.size() <= 120))
+        && (!('members' in request.resource.data) || (request.resource.data.members is list && request.resource.data.members.size() <= 10))
+        && (!('memberDetails' in request.resource.data) || (request.resource.data.memberDetails is list && request.resource.data.memberDetails.size() <= 10));
+      allow delete: if false;
+    }
+
+    // Separate single-document payment proof blobs (compressed screenshots stored as Firestore bytes).
+    match /payment_proofs/{proofId} {
+      allow create: if
+        request.auth != null
+        && (
+          !exists(/databases/$(database)/documents/settings/registrations)
+          || get(/databases/$(database)/documents/settings/registrations).data.open != false
+        )
+        && request.resource.data.keys().hasAll([
+          'id',
+          'registrationId',
+          'eventId',
+          'eventName',
+          'participantUid',
+          'fileName',
+          'mimeType',
+          'originalSize',
+          'compressedSize',
+          'width',
+          'height',
+          'data',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'registrationId',
+          'eventId',
+          'eventName',
+          'participantUid',
+          'fileName',
+          'mimeType',
+          'originalSize',
+          'compressedSize',
+          'width',
+          'height',
+          'data',
+          'createdAt'
+        ])
+        && request.resource.data.id == proofId
+        && request.resource.data.registrationId is string && request.resource.data.registrationId.size() > 0 && request.resource.data.registrationId.size() <= 120
+        && request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 100
+        && request.resource.data.eventName is string && request.resource.data.eventName.size() > 0 && request.resource.data.eventName.size() <= 150
+        && request.resource.data.participantUid == request.auth.uid
+        && request.resource.data.fileName is string && request.resource.data.fileName.size() > 0 && request.resource.data.fileName.size() <= 255
+        && request.resource.data.mimeType in ['image/webp', 'image/jpeg', 'image/png']
+        && request.resource.data.originalSize is int && request.resource.data.originalSize > 0
+        && request.resource.data.compressedSize is int && request.resource.data.compressedSize > 0 && request.resource.data.compressedSize <= 900000
+        && request.resource.data.width is int && request.resource.data.width > 0 && request.resource.data.width <= 4096
+        && request.resource.data.height is int && request.resource.data.height > 0 && request.resource.data.height <= 4096
+        && request.resource.data.data is bytes && request.resource.data.data.size() > 0 && request.resource.data.data.size() <= 900000
+        && request.resource.data.createdAt == request.time;
+
+      allow read: if request.auth != null && resource.data.participantUid == request.auth.uid;
       allow update, delete: if false;
     }
 

@@ -9,9 +9,31 @@ import {
   GraduationCap,
   Phone,
   Mail,
+  Building2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import type { ParticipantProfile } from '../types';
+import {
+  ALLOWED_GENDERS,
+  ALLOWED_YEARS_OF_STUDY,
+  sanitizePhoneInput,
+  validateCollegeName,
+  validateDepartment,
+  validateGender,
+  validatePersonName,
+  validatePhone,
+  validateYearOfStudy,
+} from '../utils/validation';
+import type { Gender, ParticipantProfile } from '../types';
+import {
+  CollegeSelect,
+  OTHER_COLLEGE_OPTION,
+  isListedCollege,
+} from './CollegeSelect';
+import {
+  DepartmentSelect,
+  OTHER_DEPARTMENT_OPTION,
+  isListedDepartment,
+} from './DepartmentSelect';
 
 export type AuthModalMode = 'login' | 'register' | 'edit-profile';
 
@@ -85,25 +107,49 @@ export function AuthModal({
   const [signingIn, setSigningIn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const [displayName, setDisplayName] = useState('');
   const [college, setCollege] = useState('');
+  const [customCollege, setCustomCollege] = useState('');
+  const [department, setDepartment] = useState('');
+  const [customDepartment, setCustomDepartment] = useState('');
   const [phone, setPhone] = useState('');
-  const [yearOfStudy, setYearOfStudy] = useState('III Year');
+  const [yearOfStudy, setYearOfStudy] = useState('');
+  const [gender, setGender] = useState('');
 
   const showProfileForm = Boolean(user);
 
   useEffect(() => {
     if (!open) return;
     setErrorMsg(null);
+    setFieldErrors({});
+    setTouched({});
     setSigningIn(false);
     setSaving(false);
 
     if (user) {
       setDisplayName(profile?.displayName || user.displayName || '');
-      setCollege(profile?.college || '');
+      const initialCollege = profile?.college || '';
+      if (initialCollege && !isListedCollege(initialCollege)) {
+        setCollege(OTHER_COLLEGE_OPTION);
+        setCustomCollege(initialCollege);
+      } else {
+        setCollege(initialCollege);
+        setCustomCollege('');
+      }
+      const initialDepartment = profile?.department || '';
+      if (initialDepartment && !isListedDepartment(initialDepartment)) {
+        setDepartment(OTHER_DEPARTMENT_OPTION);
+        setCustomDepartment(initialDepartment);
+      } else {
+        setDepartment(initialDepartment);
+        setCustomDepartment('');
+      }
       setPhone(profile?.phone || '');
-      setYearOfStudy(profile?.yearOfStudy || 'III Year');
+      setYearOfStudy(profile?.yearOfStudy || '');
+      setGender(profile?.gender || '');
     }
 
     closeRef.current?.focus();
@@ -142,9 +188,25 @@ export function AuthModal({
 
       // Pre-fill profile form with Google account details
       setDisplayName(loadedProfile?.displayName || signedInUser.displayName || '');
-      setCollege(loadedProfile?.college || '');
+      const loadedCollege = loadedProfile?.college || '';
+      if (loadedCollege && !isListedCollege(loadedCollege)) {
+        setCollege(OTHER_COLLEGE_OPTION);
+        setCustomCollege(loadedCollege);
+      } else {
+        setCollege(loadedCollege);
+        setCustomCollege('');
+      }
+      const loadedDepartment = loadedProfile?.department || '';
+      if (loadedDepartment && !isListedDepartment(loadedDepartment)) {
+        setDepartment(OTHER_DEPARTMENT_OPTION);
+        setCustomDepartment(loadedDepartment);
+      } else {
+        setDepartment(loadedDepartment);
+        setCustomDepartment('');
+      }
       setPhone(loadedProfile?.phone || '');
-      setYearOfStudy(loadedProfile?.yearOfStudy || 'III Year');
+      setYearOfStudy(loadedProfile?.yearOfStudy || '');
+      setGender(loadedProfile?.gender || '');
       onToast(
         'info',
         'Signed in with Google',
@@ -156,36 +218,99 @@ export function AuthModal({
     }
   };
 
+  const validateProfileField = (key: string, value: string): string | null => {
+    if (key === 'displayName') return validatePersonName(value, 'Full name');
+    if (key === 'college') {
+      return value === OTHER_COLLEGE_OPTION ? null : validateCollegeName(value);
+    }
+    if (key === 'customCollege') {
+      return college === OTHER_COLLEGE_OPTION ? validateCollegeName(value) : null;
+    }
+    if (key === 'department') {
+      return value === OTHER_DEPARTMENT_OPTION ? null : validateDepartment(value);
+    }
+    if (key === 'customDepartment') {
+      return department === OTHER_DEPARTMENT_OPTION ? validateDepartment(value) : null;
+    }
+    if (key === 'phone') return validatePhone(value);
+    if (key === 'yearOfStudy') return validateYearOfStudy(value);
+    if (key === 'gender') return validateGender(value);
+    return null;
+  };
+
+  const updateFieldError = (key: string, value: string, forceTouch = false) => {
+    const isTouched = forceTouch || Boolean(touched[key]);
+    if (forceTouch && !touched[key]) {
+      setTouched((prev) => ({ ...prev, [key]: true }));
+    }
+    if (!isTouched) return;
+    const err = validateProfileField(key, value);
+    setFieldErrors((prev) => {
+      if (!err) {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      return { ...prev, [key]: err };
+    });
+  };
+
   const handleProfileSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user || saving) return;
 
-    if (displayName.trim().length < 2) {
-      setErrorMsg('Please enter your full name.');
-      return;
+    const errors: Record<string, string> = {};
+    const check = (key: string, value: string) => {
+      const err = validateProfileField(key, value);
+      if (err) errors[key] = err;
+    };
+    check('displayName', displayName);
+    if (college === OTHER_COLLEGE_OPTION) {
+      check('customCollege', customCollege);
+    } else {
+      check('college', college);
     }
-    if (college.trim().length < 2) {
-      setErrorMsg('Please enter your college name.');
-      return;
+    if (department === OTHER_DEPARTMENT_OPTION) {
+      check('customDepartment', customDepartment);
+    } else {
+      check('department', department);
     }
-    if (phone.replace(/\D/g, '').length < 7) {
-      setErrorMsg('Please enter a valid phone number.');
-      return;
-    }
-    if (!yearOfStudy) {
-      setErrorMsg('Please select your year of study.');
+    check('phone', phone);
+    check('yearOfStudy', yearOfStudy);
+    check('gender', gender);
+
+    if (Object.keys(errors).length > 0) {
+      setTouched({
+        displayName: true,
+        college: true,
+        customCollege: true,
+        department: true,
+        customDepartment: true,
+        phone: true,
+        yearOfStudy: true,
+        gender: true,
+      });
+      setFieldErrors(errors);
+      setErrorMsg(Object.values(errors)[0]);
       return;
     }
 
+    setFieldErrors({});
     setErrorMsg(null);
     setSaving(true);
     try {
       const saved = await saveProfile({
         displayName: displayName.trim(),
-        college: college.trim(),
+        college:
+          college === OTHER_COLLEGE_OPTION ? customCollege.trim() : college.trim(),
         phone: phone.trim(),
         yearOfStudy,
-        department: profile?.department ?? '',
+        gender: gender as Gender,
+        department:
+          department === OTHER_DEPARTMENT_OPTION
+            ? customDepartment.trim()
+            : department.trim(),
       });
       setSaving(false);
       onToast(
@@ -217,8 +342,14 @@ export function AuthModal({
     }
   };
 
-  const inputClass =
-    'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0A0A0A] border border-[#2C2C2C] text-base sm:text-sm text-[#F5F5F5] placeholder:text-[#A8A8A8]/50 focus:border-[#F5B800] focus:outline-none transition-colors';
+  const baseInputClass =
+    'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0A0A0A] border text-base sm:text-sm text-[#F5F5F5] placeholder:text-[#A8A8A8]/50 focus:outline-none transition-colors';
+  const getInputClass = (fieldKey: string) =>
+    `${baseInputClass} ${
+      fieldErrors[fieldKey]
+        ? 'border-red-500/80 focus:border-red-400'
+        : 'border-[#2C2C2C] focus:border-[#F5B800]'
+    }`;
 
   const heading = showProfileForm
     ? mode === 'edit-profile'
@@ -373,11 +504,24 @@ export function AuthModal({
                       id="profile-name"
                       type="text"
                       required
+                      maxLength={80}
+                      autoComplete="off"
                       value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
+                      onChange={(e) => {
+                        setDisplayName(e.target.value);
+                        updateFieldError('displayName', e.target.value);
+                      }}
+                      onBlur={() => updateFieldError('displayName', displayName, true)}
+                      aria-invalid={Boolean(fieldErrors.displayName)}
+                      aria-describedby={fieldErrors.displayName ? 'profile-name-error' : undefined}
                       placeholder="Your full name"
-                      className={inputClass}
+                      className={getInputClass('displayName')}
                     />
+                    {fieldErrors.displayName && (
+                      <p id="profile-name-error" className="text-[11px] text-red-400">
+                        {fieldErrors.displayName}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -390,16 +534,203 @@ export function AuthModal({
                         College *
                       </span>
                     </label>
-                    <input
+                    <CollegeSelect
                       id="profile-college"
-                      type="text"
-                      required
                       value={college}
-                      onChange={(e) => setCollege(e.target.value)}
-                      placeholder="e.g., Easwari Engineering College"
-                      className={inputClass}
+                      onChange={(val) => {
+                        setCollege(val);
+                        if (val === OTHER_COLLEGE_OPTION) {
+                          setFieldErrors((prev) => {
+                            if (!('college' in prev)) return prev;
+                            const next = { ...prev };
+                            delete next.college;
+                            return next;
+                          });
+                        } else {
+                          setCustomCollege('');
+                          setFieldErrors((prev) => {
+                            if (!('customCollege' in prev)) return prev;
+                            const next = { ...prev };
+                            delete next.customCollege;
+                            return next;
+                          });
+                          updateFieldError('college', val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (college !== OTHER_COLLEGE_OPTION) {
+                          updateFieldError('college', college, true);
+                        }
+                      }}
+                      hasError={Boolean(fieldErrors.college)}
+                      ariaDescribedBy={fieldErrors.college ? 'profile-college-error' : undefined}
+                      placeholder="Search or type college name"
+                      className={getInputClass('college')}
                     />
+                    {fieldErrors.college && (
+                      <p id="profile-college-error" className="text-[11px] text-red-400">
+                        {fieldErrors.college}
+                      </p>
+                    )}
                   </div>
+
+                  <AnimatePresence initial={false}>
+                    {college === OTHER_COLLEGE_OPTION && (
+                      <motion.div
+                        key="profile-custom-college-field"
+                        initial={prefersReduced ? false : { height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={prefersReduced ? undefined : { height: 0, opacity: 0 }}
+                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="space-y-1.5 pt-0.5 pb-1">
+                          <label
+                            htmlFor="profile-custom-college"
+                            className="block font-mono-tech text-xs uppercase tracking-wider text-[#F5B800]"
+                          >
+                            Enter Your College Name *
+                          </label>
+                          <input
+                            id="profile-custom-college"
+                            type="text"
+                            required
+                            maxLength={120}
+                            autoComplete="off"
+                            value={customCollege}
+                            onChange={(e) => {
+                              setCustomCollege(e.target.value);
+                              updateFieldError('customCollege', e.target.value);
+                            }}
+                            onBlur={() =>
+                              updateFieldError('customCollege', customCollege, true)
+                            }
+                            aria-invalid={Boolean(fieldErrors.customCollege)}
+                            aria-describedby={
+                              fieldErrors.customCollege
+                                ? 'profile-custom-college-error'
+                                : undefined
+                            }
+                            placeholder="Type your institution name"
+                            className={getInputClass('customCollege')}
+                          />
+                          {fieldErrors.customCollege && (
+                            <p
+                              id="profile-custom-college-error"
+                              className="text-[11px] text-red-400"
+                            >
+                              {fieldErrors.customCollege}
+                            </p>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="profile-department"
+                      className="block font-mono-tech text-xs uppercase tracking-wider text-[#A8A8A8]"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5 text-[#F5B800]" />
+                        Department *
+                      </span>
+                    </label>
+                    <DepartmentSelect
+                      id="profile-department"
+                      value={department}
+                      onChange={(val) => {
+                        setDepartment(val);
+                        if (val === OTHER_DEPARTMENT_OPTION) {
+                          setFieldErrors((prev) => {
+                            if (!('department' in prev)) return prev;
+                            const next = { ...prev };
+                            delete next.department;
+                            return next;
+                          });
+                        } else {
+                          setCustomDepartment('');
+                          setFieldErrors((prev) => {
+                            if (!('customDepartment' in prev)) return prev;
+                            const next = { ...prev };
+                            delete next.customDepartment;
+                            return next;
+                          });
+                          updateFieldError('department', val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (department !== OTHER_DEPARTMENT_OPTION) {
+                          updateFieldError('department', department, true);
+                        }
+                      }}
+                      hasError={Boolean(fieldErrors.department)}
+                      ariaDescribedBy={
+                        fieldErrors.department ? 'profile-department-error' : undefined
+                      }
+                      placeholder="Search or select department"
+                      className={getInputClass('department')}
+                    />
+                    {fieldErrors.department && (
+                      <p id="profile-department-error" className="text-[11px] text-red-400">
+                        {fieldErrors.department}
+                      </p>
+                    )}
+                  </div>
+
+                  <AnimatePresence initial={false}>
+                    {department === OTHER_DEPARTMENT_OPTION && (
+                      <motion.div
+                        key="profile-custom-department-field"
+                        initial={prefersReduced ? false : { height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={prefersReduced ? undefined : { height: 0, opacity: 0 }}
+                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="space-y-1.5 pt-0.5 pb-1">
+                          <label
+                            htmlFor="profile-custom-department"
+                            className="block font-mono-tech text-xs uppercase tracking-wider text-[#F5B800]"
+                          >
+                            Enter Your Department *
+                          </label>
+                          <input
+                            id="profile-custom-department"
+                            type="text"
+                            required
+                            maxLength={80}
+                            autoComplete="off"
+                            value={customDepartment}
+                            onChange={(e) => {
+                              setCustomDepartment(e.target.value);
+                              updateFieldError('customDepartment', e.target.value);
+                            }}
+                            onBlur={() =>
+                              updateFieldError('customDepartment', customDepartment, true)
+                            }
+                            aria-invalid={Boolean(fieldErrors.customDepartment)}
+                            aria-describedby={
+                              fieldErrors.customDepartment
+                                ? 'profile-custom-department-error'
+                                : undefined
+                            }
+                            placeholder="Type your department name"
+                            className={getInputClass('customDepartment')}
+                          />
+                          {fieldErrors.customDepartment && (
+                            <p
+                              id="profile-custom-department-error"
+                              className="text-[11px] text-red-400"
+                            >
+                              {fieldErrors.customDepartment}
+                            </p>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
@@ -415,12 +746,28 @@ export function AuthModal({
                       <input
                         id="profile-phone"
                         type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]{10}"
+                        maxLength={10}
+                        autoComplete="off"
                         required
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) => {
+                          const digits = sanitizePhoneInput(e.target.value);
+                          setPhone(digits);
+                          updateFieldError('phone', digits);
+                        }}
+                        onBlur={() => updateFieldError('phone', phone, true)}
+                        aria-invalid={Boolean(fieldErrors.phone)}
+                        aria-describedby={fieldErrors.phone ? 'profile-phone-error' : undefined}
                         placeholder="10-digit mobile"
-                        className={inputClass}
+                        className={getInputClass('phone')}
                       />
+                      {fieldErrors.phone && (
+                        <p id="profile-phone-error" className="text-[11px] text-red-400">
+                          {fieldErrors.phone}
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
@@ -433,16 +780,70 @@ export function AuthModal({
                       <select
                         id="profile-year"
                         value={yearOfStudy}
-                        onChange={(e) => setYearOfStudy(e.target.value)}
-                        className={inputClass}
+                        onChange={(e) => {
+                          setYearOfStudy(e.target.value);
+                          updateFieldError('yearOfStudy', e.target.value);
+                        }}
+                        onBlur={() => updateFieldError('yearOfStudy', yearOfStudy, true)}
+                        aria-invalid={Boolean(fieldErrors.yearOfStudy)}
+                        aria-describedby={fieldErrors.yearOfStudy ? 'profile-year-error' : undefined}
+                        className={`${getInputClass('yearOfStudy')} ${
+                          !yearOfStudy ? 'text-[#A8A8A8]/70' : ''
+                        }`}
                       >
-                        <option value="I Year">I Year</option>
-                        <option value="II Year">II Year</option>
-                        <option value="III Year">III Year</option>
-                        <option value="IV Year">IV Year</option>
-                        <option value="PG">Postgraduate</option>
+                        <option value="" disabled>
+                          Select year
+                        </option>
+                        {ALLOWED_YEARS_OF_STUDY.map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr === 'PG' ? 'Postgraduate' : yr}
+                          </option>
+                        ))}
                       </select>
+                      {fieldErrors.yearOfStudy && (
+                        <p id="profile-year-error" className="text-[11px] text-red-400">
+                          {fieldErrors.yearOfStudy}
+                        </p>
+                      )}
                     </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="profile-gender"
+                      className="block font-mono-tech text-xs uppercase tracking-wider text-[#A8A8A8]"
+                    >
+                      Gender *
+                    </label>
+                    <select
+                      id="profile-gender"
+                      required
+                      value={gender}
+                      onChange={(e) => {
+                        setGender(e.target.value);
+                        updateFieldError('gender', e.target.value);
+                      }}
+                      onBlur={() => updateFieldError('gender', gender, true)}
+                      aria-invalid={Boolean(fieldErrors.gender)}
+                      aria-describedby={fieldErrors.gender ? 'profile-gender-error' : undefined}
+                      className={`${getInputClass('gender')} ${
+                        !gender ? 'text-[#A8A8A8]/70' : ''
+                      }`}
+                    >
+                      <option value="" disabled>
+                        Select gender
+                      </option>
+                      {ALLOWED_GENDERS.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors.gender && (
+                      <p id="profile-gender-error" className="text-[11px] text-red-400">
+                        {fieldErrors.gender}
+                      </p>
+                    )}
                   </div>
 
                   <button

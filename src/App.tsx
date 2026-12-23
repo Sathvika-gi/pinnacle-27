@@ -25,6 +25,7 @@ import { ContactForm } from './components/ContactForm';
 import { DashboardPage } from './components/DashboardPage';
 import { AdminPage } from './components/AdminPage';
 import { OrganizerPage } from './components/OrganizerPage';
+import { AttendancePage } from './components/AttendancePage';
 import { RegistrationModal } from './components/RegistrationModal';
 import { AuthModal, type AuthModalMode } from './components/AuthModal';
 import { Footer } from './components/Footer';
@@ -34,9 +35,12 @@ function parseHashRoute(): {
   route: PageRoute;
   category: EventCategoryId;
   organizerEventId: string | null;
+  attendanceRegId: string | null;
 } {
-  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  const [segment, sub] = hash.split('/');
+  const rawHash = window.location.hash.replace(/^#\/?/, '');
+  const [rawSegment = '', rawSub] = rawHash.split('/');
+  const segment = rawSegment.toLowerCase();
+  const subLower = rawSub ? rawSub.toLowerCase() : undefined;
 
   const validCats: EventCategoryId[] = [
     'technical',
@@ -45,22 +49,26 @@ function parseHashRoute(): {
     'online',
   ];
 
-  if (segment === 'about') return { route: 'about', category: 'technical', organizerEventId: null };
-  if (segment === 'hackathon') return { route: 'hackathon', category: 'technical', organizerEventId: null };
-  if (segment === 'schedule') return { route: 'schedule', category: 'technical', organizerEventId: null };
-  if (segment === 'contact') return { route: 'contact', category: 'technical', organizerEventId: null };
-  if (segment === 'dashboard') return { route: 'dashboard', category: 'technical', organizerEventId: null };
-  if (segment === 'super-admin') return { route: 'super-admin', category: 'technical', organizerEventId: null };
+  if (segment === 'about') return { route: 'about', category: 'technical', organizerEventId: null, attendanceRegId: null };
+  if (segment === 'hackathon') return { route: 'hackathon', category: 'technical', organizerEventId: null, attendanceRegId: null };
+  if (segment === 'schedule') return { route: 'schedule', category: 'technical', organizerEventId: null, attendanceRegId: null };
+  if (segment === 'contact') return { route: 'contact', category: 'technical', organizerEventId: null, attendanceRegId: null };
+  if (segment === 'dashboard') return { route: 'dashboard', category: 'technical', organizerEventId: null, attendanceRegId: null };
+  if (segment === 'super-admin') return { route: 'super-admin', category: 'technical', organizerEventId: null, attendanceRegId: null };
   if (segment === 'admin') {
-    return { route: 'admin', category: 'technical', organizerEventId: sub || null };
+    return { route: 'admin', category: 'technical', organizerEventId: subLower || null, attendanceRegId: null };
+  }
+  if (segment === 'attendance') {
+    const regId = rawSub ? decodeURIComponent(rawSub.split('?')[0].trim()) : '';
+    return { route: 'attendance', category: 'technical', organizerEventId: null, attendanceRegId: regId || null };
   }
   if (segment === 'events') {
-    const cat = validCats.includes(sub as EventCategoryId)
-      ? (sub as EventCategoryId)
+    const cat = validCats.includes(subLower as EventCategoryId)
+      ? (subLower as EventCategoryId)
       : 'technical';
-    return { route: 'events', category: cat, organizerEventId: null };
+    return { route: 'events', category: cat, organizerEventId: null, attendanceRegId: null };
   }
-  return { route: 'home', category: 'technical', organizerEventId: null };
+  return { route: 'home', category: 'technical', organizerEventId: null, attendanceRegId: null };
 }
 
 function AppContent() {
@@ -69,6 +77,7 @@ function AppContent() {
   const [route, setRoute] = useState<PageRoute>(initial.route);
   const [activeCategory, setActiveCategory] = useState<EventCategoryId>(initial.category);
   const [organizerEventId, setOrganizerEventId] = useState<string | null>(initial.organizerEventId);
+  const [attendanceRegId, setAttendanceRegId] = useState<string | null>(initial.attendanceRegId);
   const [introDone, setIntroDone] = useState(false);
   const [introStage, setIntroStage] = useState<IntroStage>(
     initial.route === 'home' ? 'intro' : 'done'
@@ -120,6 +129,7 @@ function AppContent() {
       setRoute(parsed.route);
       setActiveCategory(parsed.category);
       setOrganizerEventId(parsed.organizerEventId);
+      setAttendanceRegId(parsed.attendanceRegId);
     };
     window.addEventListener('hashchange', onHashOrPop);
     window.addEventListener('popstate', onHashOrPop);
@@ -296,14 +306,47 @@ function AppContent() {
                   window.history.pushState(null, '', nextHash);
                 }
               }}
+              onOpenAttendance={(regId) => {
+                setAttendanceRegId(regId);
+                setRoute('attendance');
+                const nextHash = `#/attendance/${encodeURIComponent(regId)}`;
+                if (window.location.hash !== nextHash) {
+                  window.history.pushState(null, '', nextHash);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onToast={pushToast}
+            />
+          )}
+
+          {route === 'attendance' && (
+            <AttendancePage
+              registrationId={attendanceRegId}
+              onScanNavigate={(nextRegId) => {
+                setAttendanceRegId(nextRegId);
+                const nextHash = `#/attendance/${encodeURIComponent(nextRegId)}`;
+                if (window.location.hash !== nextHash) {
+                  window.history.pushState(null, '', nextHash);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenAdminHub={(eventId) => {
+                setOrganizerEventId(eventId ?? null);
+                setRoute('admin');
+                const nextHash = eventId ? `#/admin/${eventId}` : '#/admin';
+                if (window.location.hash !== nextHash) {
+                  window.history.pushState(null, '', nextHash);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onToast={pushToast}
             />
           )}
         </main>
 
-        {route !== 'super-admin' && route !== 'admin' && <Footer onNavigate={navigate} />}
+        {route !== 'super-admin' && route !== 'admin' && route !== 'attendance' && <Footer onNavigate={navigate} />}
 
-        {route !== 'super-admin' && route !== 'admin' && (
+        {route !== 'super-admin' && route !== 'admin' && route !== 'attendance' && (
           <MobileBottomNav
             activeRoute={route}
             onNavigate={navigate}

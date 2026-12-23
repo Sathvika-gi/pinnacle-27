@@ -1,4 +1,17 @@
-export type PageRoute = 'home' | 'about' | 'hackathon' | 'events' | 'schedule' | 'contact' | 'dashboard' | 'super-admin' | 'admin';
+import type { Gender } from './utils/validation';
+
+export type { Gender };
+
+export type PageRoute = 'home' | 'about' | 'hackathon' | 'events' | 'schedule' | 'contact' | 'dashboard' | 'super-admin' | 'admin' | 'attendance';
+
+export interface TeamMemberDetail {
+  name: string;
+  phone: string;
+  college: string;
+  department: string;
+  yearOfStudy?: string;
+  gender: Gender;
+}
 
 export interface ParticipantProfile {
   uid: string;
@@ -9,6 +22,7 @@ export interface ParticipantProfile {
   college: string;
   yearOfStudy: string;
   department?: string;
+  gender?: Gender;
   profileComplete: boolean;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -30,14 +44,17 @@ export interface ParticipantRegistration {
   leadName: string;
   teamName?: string;
   members?: string[];
+  memberDetails?: TeamMemberDetail[];
   college: string;
   department: string;
   yearOfStudy: string;
+  gender?: Gender;
   email: string;
   phone: string;
   inGameId?: string;
   badmintonFormat?: string;
   participantUid?: string;
+  paymentProofId?: string;
   verified?: boolean;
   createdAt: string | null;
 }

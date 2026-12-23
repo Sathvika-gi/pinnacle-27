@@ -145,6 +145,102 @@ function toIsoString(value: unknown): string | null {
   return null;
 }
 
+function normalizeMemberDetails(
+  raw: unknown
+): Array<{ name: string; phone: string; college: string; department: string; yearOfStudy?: string; gender: string }> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned = raw
+    .filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item) && typeof item === 'object' && !Array.isArray(item)
+    )
+    .map((m) => ({
+      name: typeof m.name === 'string' ? m.name.trim() : '',
+      phone: typeof m.phone === 'string' ? m.phone.trim() : '',
+      college: typeof m.college === 'string' ? m.college.trim() : '',
+      department: typeof m.department === 'string' ? m.department.trim() : '',
+      yearOfStudy: typeof m.yearOfStudy === 'string' ? m.yearOfStudy.trim() : undefined,
+      gender: typeof m.gender === 'string' ? m.gender.trim() : '',
+    }))
+    .filter((m) => m.name.length > 0);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function extractProofBytes(raw: unknown): Buffer | null {
+  if (!raw) return null;
+  if (Buffer.isBuffer(raw)) return raw;
+  if (raw instanceof Uint8Array) return Buffer.from(raw);
+  if (
+    typeof raw === 'object' &&
+    'toUint8Array' in raw &&
+    typeof (raw as { toUint8Array?: unknown }).toUint8Array === 'function'
+  ) {
+    const arr = (raw as { toUint8Array: () => Uint8Array }).toUint8Array();
+    if (arr instanceof Uint8Array) return Buffer.from(arr);
+  }
+  return null;
+}
+
+async function handleGetPaymentProof(req: Request, res: Response): Promise<void> {
+  const id = req.params.id?.trim();
+  if (!id) {
+    res.status(400).json({ ok: false, error: 'Missing payment proof ID.' });
+    return;
+  }
+
+  try {
+    const db = getAdminDb();
+    const snap = await db.collection('payment_proofs').doc(id).get();
+    if (!snap.exists) {
+      res.status(404).json({ ok: false, error: 'Payment proof not found.' });
+      return;
+    }
+
+    const d = snap.data() ?? {};
+    if (d.data === undefined || d.data === null) {
+      res.status(404).json({ ok: false, error: 'Payment proof image data is missing.' });
+      return;
+    }
+
+    let buffer: Buffer | null = null;
+    try {
+      buffer = extractProofBytes(d.data);
+    } catch {
+      res.status(500).json({ ok: false, error: 'Failed to decode payment proof image data.' });
+      return;
+    }
+
+    if (!buffer || buffer.byteLength === 0) {
+      res.status(500).json({ ok: false, error: 'Payment proof image data is unreadable or empty.' });
+      return;
+    }
+
+    const mimeType = typeof d.mimeType === 'string' && d.mimeType.trim() ? d.mimeType.trim() : 'image/webp';
+    const base64 = buffer.toString('base64');
+
+    res.json({
+      ok: true,
+      proof: {
+        id: snap.id,
+        registrationId: String(d.registrationId ?? snap.id),
+        eventId: String(d.eventId ?? ''),
+        eventName: String(d.eventName ?? ''),
+        participantUid: typeof d.participantUid === 'string' ? d.participantUid : '',
+        fileName: typeof d.fileName === 'string' ? d.fileName : 'payment-proof',
+        mimeType,
+        originalSize: typeof d.originalSize === 'number' ? d.originalSize : buffer.byteLength,
+        compressedSize: typeof d.compressedSize === 'number' ? d.compressedSize : buffer.byteLength,
+        width: typeof d.width === 'number' ? d.width : 0,
+        height: typeof d.height === 'number' ? d.height : 0,
+        dataUrl: `data:${mimeType};base64,${base64}`,
+        createdAt: toIsoString(d.createdAt),
+      },
+    });
+  } catch (err) {
+    handleAdminError(res, err, 'Failed to fetch payment proof.');
+  }
+}
+
 function handleAdminError(res: Response, err: unknown, fallbackMessage: string): void {
   const message = err instanceof Error ? err.message : fallbackMessage;
   const isConfigErr =
@@ -444,8 +540,10 @@ async function startServer() {
           eventName: String(d.eventName ?? ''),
           category: String(d.category ?? ''),
           leadName: String(d.leadName ?? ''),
+          gender: typeof d.gender === 'string' && d.gender.trim() ? d.gender.trim() : undefined,
           teamName: typeof d.teamName === 'string' ? d.teamName : undefined,
           members: Array.isArray(d.members) ? d.members.map(String) : undefined,
+          memberDetails: normalizeMemberDetails(d.memberDetails),
           college: String(d.college ?? ''),
           department: String(d.department ?? ''),
           yearOfStudy: String(d.yearOfStudy ?? ''),
@@ -454,6 +552,10 @@ async function startServer() {
           inGameId: typeof d.inGameId === 'string' ? d.inGameId : undefined,
           badmintonFormat:
             typeof d.badmintonFormat === 'string' ? d.badmintonFormat : undefined,
+          participantUid:
+            typeof d.participantUid === 'string' ? d.participantUid : undefined,
+          paymentProofId:
+            typeof d.paymentProofId === 'string' ? d.paymentProofId : undefined,
           createdAt: toIsoString(d.createdAt),
         };
       });
@@ -461,6 +563,10 @@ async function startServer() {
     } catch (err) {
       handleAdminError(res, err, 'Failed to fetch registrations.');
     }
+  });
+
+  app.get('/api/admin/payment-proofs/:id', requireSuperAdmin, (req, res) => {
+    void handleGetPaymentProof(req, res);
   });
 
   app.delete('/api/admin/registrations/:id', requireSuperAdmin, async (req, res) => {
@@ -758,8 +864,10 @@ async function startServer() {
             eventName: String(d.eventName ?? ''),
             category: String(d.category ?? ''),
             leadName: String(d.leadName ?? ''),
+            gender: typeof d.gender === 'string' && d.gender.trim() ? d.gender.trim() : undefined,
             teamName: typeof d.teamName === 'string' ? d.teamName : undefined,
             members: Array.isArray(d.members) ? d.members.map(String) : undefined,
+            memberDetails: normalizeMemberDetails(d.memberDetails),
             college: String(d.college ?? ''),
             department: String(d.department ?? ''),
             yearOfStudy: String(d.yearOfStudy ?? ''),
@@ -768,6 +876,10 @@ async function startServer() {
             inGameId: typeof d.inGameId === 'string' ? d.inGameId : undefined,
             badmintonFormat:
               typeof d.badmintonFormat === 'string' ? d.badmintonFormat : undefined,
+            participantUid:
+              typeof d.participantUid === 'string' ? d.participantUid : undefined,
+            paymentProofId:
+              typeof d.paymentProofId === 'string' ? d.paymentProofId : undefined,
             createdAt: toIsoString(d.createdAt),
             verified: d.verified === true,
             verifiedAt: toIsoString(d.verifiedAt),
@@ -786,6 +898,64 @@ async function startServer() {
       res.json({ ok: true, registrations });
     } catch (err) {
       handleAdminError(res, err, 'Failed to fetch registrations for this event.');
+    }
+  });
+
+  app.get('/api/organizer/payment-proofs/:id', requireOrganizer, (req, res) => {
+    void handleGetPaymentProof(req, res);
+  });
+
+  app.get('/api/organizer/registrations/:id', requireOrganizer, async (req, res) => {
+    const id = req.params.id?.trim();
+    if (!id) {
+      res.status(400).json({ ok: false, error: 'Missing registration ID.' });
+      return;
+    }
+
+    try {
+      const db = getAdminDb();
+      const snap = await db.collection('registrations').doc(id).get();
+      if (!snap.exists) {
+        res.status(404).json({ ok: false, error: 'Registration not found.' });
+        return;
+      }
+
+      const d = snap.data() ?? {};
+      res.json({
+        ok: true,
+        registration: {
+          id: snap.id,
+          eventId: String(d.eventId ?? ''),
+          eventName: String(d.eventName ?? ''),
+          category: String(d.category ?? ''),
+          leadName: String(d.leadName ?? ''),
+          gender: typeof d.gender === 'string' && d.gender.trim() ? d.gender.trim() : undefined,
+          teamName: typeof d.teamName === 'string' ? d.teamName : undefined,
+          members: Array.isArray(d.members) ? d.members.map(String) : undefined,
+          memberDetails: normalizeMemberDetails(d.memberDetails),
+          college: String(d.college ?? ''),
+          department: String(d.department ?? ''),
+          yearOfStudy: String(d.yearOfStudy ?? ''),
+          email: String(d.email ?? ''),
+          phone: String(d.phone ?? ''),
+          inGameId: typeof d.inGameId === 'string' ? d.inGameId : undefined,
+          badmintonFormat:
+            typeof d.badmintonFormat === 'string' ? d.badmintonFormat : undefined,
+          participantUid:
+            typeof d.participantUid === 'string' ? d.participantUid : undefined,
+          paymentProofId:
+            typeof d.paymentProofId === 'string' ? d.paymentProofId : undefined,
+          createdAt: toIsoString(d.createdAt),
+          verified: d.verified === true,
+          verifiedAt: toIsoString(d.verifiedAt),
+          attendance:
+            d.attendance && typeof d.attendance === 'object' && !Array.isArray(d.attendance)
+              ? (d.attendance as Record<string, boolean>)
+              : {},
+        },
+      });
+    } catch (err) {
+      handleAdminError(res, err, 'Failed to fetch registration.');
     }
   });
 
