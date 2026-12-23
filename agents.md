@@ -1,6 +1,6 @@
 # Agents Guide — PINNACLE'27
 
-This document provides operational instructions for AI coding agents working in the **PINNACLE'27** repository. For full domain, architecture, and feature details, see [CONTEXT.md](./CONTEXT.md).
+This document provides operational instructions for AI coding agents working in the **PINNACLE'27** repository. For full domain, architecture, and feature details, see [CONTEXT.md](./CONTEXT.md). For visual design tokens, typography, motion, and component styling specifications, see [DESIGN.md](./DESIGN.md).
 
 ---
 
@@ -32,6 +32,7 @@ PINNACLE'27 is the official web application for the International Level Technica
 ## 3. Repository Layout
 
 ```text
+├── DESIGN.md                  # Visual design system, tokens, typography, motion & component specs
 ├── server.ts                  # Express server, API routes, Vite dev middleware / prod static serving
 ├── index.html                 # Root HTML shell, Google Fonts, dark theme body defaults
 ├── vite.config.ts             # Vite + React + Tailwind v4 + asset copy plugin + HMR toggle
@@ -68,9 +69,9 @@ PINNACLE'27 is the official web application for the International Level Technica
 ## 5. Conventions & Guardrails
 
 1. **Routing:** Uses hash-based SPA routing (`#/`, `#/about`, `#/hackathon`, `#/events/<category>`, `#/contact`) managed in `src/App.tsx`. Do not introduce `BrowserRouter` without updating `server.ts` and all `href="#/..."` links.
-2. **Styling & Theme:**
+2. **Styling & Theme:** See [DESIGN.md](./DESIGN.md) for the full design specification.
    - Dark-first palette defined in `src/index.css`: background `#0A0A0A`, surface `#161616`, primary gold `#F5B800`, secondary gold `#FFD54A`, text `#F5F5F5`, muted `#A8A8A8`, border `#2C2C2C`.
-   - Font utility classes: `.font-display` (`Syne`), `.font-montserrat-black` (`Montserrat` 900), `.font-tech` (`Orbitron`), `.font-mono-tech` (`JetBrains Mono`), default body (`Plus Jakarta Sans`).
+   - Font utility classes: `.font-display` (`Montserrat`), `.font-montserrat-black` (`Montserrat` 900), `.font-tech` (`Orbitron`), `.font-mono-tech` (`JetBrains Mono`), default body (`Plus Jakarta Sans`).
    - Mobile bottom navigation (`MobileBottomNav`) is fixed at the bottom on `< md` viewports; keep `pb-24` / `pb-safe` clearance on pages, modals, and footer.
 3. **Motion & Accessibility:**
    - `App.tsx` wraps the tree in `<MotionConfig reducedMotion="user">`.

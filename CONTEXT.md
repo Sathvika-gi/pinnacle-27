@@ -130,13 +130,15 @@ All endpoints return JSON. Persistence uses `appendJsonRecord()` writing to `dat
 
 ---
 
-## 7. Design System (`src/index.css` & `index.html`)
+## 7. Design System (`DESIGN.md`, `src/index.css` & `index.html`)
+
+For the complete design language, spacing, elevation, motion specs, component patterns, and accessibility standards, see [DESIGN.md](./DESIGN.md).
 
 - **Palette:**
   - `--bg: #0A0A0A`, `--surface: #161616`, `--primary: #F5B800`, `--secondary: #FFD54A`
   - `--text: #F5F5F5`, `--muted: #A8A8A8`, `--border: #2C2C2C`, `--glow: rgba(245, 184, 0, 0.35)`
 - **Typography (Google Fonts in `index.html`):**
-  - `Plus Jakarta Sans` (body), `Syne` (`.font-display`), `Montserrat` (`.font-montserrat-black`), `Orbitron` (`.font-tech`), `JetBrains Mono` (`.font-mono-tech`).
+  - `Plus Jakarta Sans` (body), `Montserrat` (`.font-display`, `.font-montserrat-black`), `Orbitron` (`.font-tech`), `JetBrains Mono` (`.font-mono-tech`).
 - **Custom Utilities & Animations:**
   - `.text-gold-gradient`, `.bg-tech-grid`, `.bg-carbon-lines`, `.nav-link-underline`, `.digit-flip`, `.animate-ambient-drift`, `.animate-sheen`, `.animate-cta-pulse`, `.animate-shake`, `.pb-safe`, `.no-scrollbar`.
   - Global `@media (prefers-reduced-motion: reduce)` rule disables animations/transitions.
