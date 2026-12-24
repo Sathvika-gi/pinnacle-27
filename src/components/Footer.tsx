@@ -115,6 +115,7 @@ export function Footer({ onNavigate }: FooterProps) {
                   { id: 'about', label: 'About' },
                   { id: 'hackathon', label: 'Hackathon' },
                   { id: 'events', label: 'Events' },
+                  { id: 'dashboard', label: 'Dashboard' },
                   { id: 'contact', label: 'Contact' },
                 ] as const
               ).map((item) => (

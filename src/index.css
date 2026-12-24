@@ -308,3 +308,58 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* 3D flip utilities for Trainer Registration Cards */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Printable Organizer Certificates */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.4in;
+  }
+  body {
+    background: #fff !important;
+  }
+  .no-print,
+  header,
+  nav,
+  footer {
+    display: none !important;
+  }
+  .print-cert-overlay {
+    position: static !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+  .print-cert-stack {
+    display: block !important;
+  }
+  .print-certificate {
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .print-certificate:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
