@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { Swords, Cpu, Presentation, Sparkles, ArrowRight, Award, Trophy, Users } from 'lucide-react';
+import { Swords, Cpu, Presentation, Sparkles, ArrowRight } from 'lucide-react';
 import { AnimatedText } from './AnimatedText';
 import { MagneticButton } from './MagneticButton';
 import { SYMPOSIUM_CONFIG } from '../config/symposium';
@@ -45,24 +45,103 @@ const HIGHLIGHTS = [
     key: 'certificates',
     title: 'Certificates & Merit',
     description:
-      'Official participation and winner recognition from Easwari Engineering College.',
-    icon: Award,
+      'Earn official certificates and win recognition for your skills.',
   },
   {
     key: 'prizes',
     title: 'Competitive Prizes',
     description:
       'Exciting prizes across technical and non-technical arenas.',
-    icon: Trophy,
   },
   {
     key: 'network',
     title: 'Inter-Collegiate',
     description:
-      'Network with talented peers across engineering and technology institutions.',
-    icon: Users,
+      'Network with talented peers across engineering institutions.',
   },
 ];
+
+function HighlightArtwork({ kind }: { kind: string }) {
+  if (kind === 'certificates') {
+    return (
+      <svg viewBox="0 0 140 120" className="w-28 h-24 sm:w-32 sm:h-28 shrink-0" aria-hidden="true">
+        <defs>
+          <linearGradient id="certGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFE58F" />
+            <stop offset="55%" stopColor="#F5B800" />
+            <stop offset="100%" stopColor="#9E7300" />
+          </linearGradient>
+          <linearGradient id="certBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#262010" />
+            <stop offset="100%" stopColor="#0E0D0A" />
+          </linearGradient>
+        </defs>
+        {/* Back certificate */}
+        <g transform="rotate(-14 68 58)">
+          <rect x="26" y="18" width="84" height="58" rx="5" fill="#14120C" stroke="url(#certGold)" strokeWidth="1" opacity="0.55" />
+        </g>
+        {/* Front certificate */}
+        <g transform="rotate(-6 68 58)">
+          <rect x="20" y="24" width="88" height="60" rx="5" fill="url(#certBg)" stroke="url(#certGold)" strokeWidth="1.5" />
+          <rect x="25" y="29" width="78" height="50" rx="3" fill="none" stroke="#F5B800" strokeWidth="0.6" opacity="0.45" />
+          <text x="64" y="45" textAnchor="middle" fill="#FFD54A" fontSize="8" fontWeight="700" letterSpacing="1.6">
+            CERTIFICATE
+          </text>
+          <line x1="34" y1="53" x2="76" y2="53" stroke="#A8A8A8" strokeWidth="1.2" opacity="0.5" />
+          <line x1="34" y1="60" x2="70" y2="60" stroke="#A8A8A8" strokeWidth="1" opacity="0.35" />
+          <line x1="34" y1="67" x2="60" y2="67" stroke="#A8A8A8" strokeWidth="1" opacity="0.35" />
+          {/* Gold seal & ribbons */}
+          <path d="M84 68 L80 86 L86 82 L90 87 L92 68 Z" fill="url(#certGold)" />
+          <path d="M90 68 L94 87 L98 82 L103 86 L97 68 Z" fill="#C99200" />
+          <circle cx="91" cy="64" r="9.5" fill="url(#certGold)" stroke="#FFF2B2" strokeWidth="0.8" />
+          <circle cx="91" cy="64" r="6" fill="none" stroke="#7A5600" strokeWidth="0.8" />
+        </g>
+        {/* Sweeping bottom arc removed */}
+      </svg>
+    );
+  }
+
+  if (kind === 'prizes') {
+    return (
+      <svg viewBox="0 0 140 120" className="w-28 h-24 sm:w-32 sm:h-28 shrink-0" aria-hidden="true">
+        <defs>
+          <linearGradient id="trophyGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFF0A8" />
+            <stop offset="45%" stopColor="#F5B800" />
+            <stop offset="100%" stopColor="#8F6500" />
+          </linearGradient>
+        </defs>
+        {/* Orbital ring */}
+        <ellipse cx="70" cy="56" rx="46" ry="14" transform="rotate(-14 70 56)" fill="none" stroke="#FFD54A" strokeWidth="1" opacity="0.55" />
+        {/* Handles */}
+        <path d="M46 28 C30 28 30 52 48 52" fill="none" stroke="url(#trophyGold)" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M94 28 C110 28 110 52 92 52" fill="none" stroke="url(#trophyGold)" strokeWidth="3.2" strokeLinecap="round" />
+        {/* Cup */}
+        <path d="M46 22 H94 L88 54 C86 64 78 70 70 70 C62 70 54 64 52 54 Z" fill="url(#trophyGold)" />
+        <path d="M53 26 H62 L59 54 C58 60 61 64 64 66 C58 64 55 58 54 52 Z" fill="#FFF4C2" opacity="0.45" />
+        {/* Stem & Base */}
+        <rect x="65" y="70" width="10" height="14" fill="url(#trophyGold)" />
+        <path d="M54 84 H86 L90 92 H50 Z" fill="url(#trophyGold)" />
+        <rect x="46" y="92" width="48" height="7" rx="2" fill="#2A200B" stroke="#F5B800" strokeWidth="1" />
+        {/* Sweeping bottom arc removed */}
+      </svg>
+    );
+  }
+
+  return (
+    <img
+      src="/assets/highlights/inter-collegiate.jpg"
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      style={{
+        maskImage: 'radial-gradient(circle at center, #000 50%, transparent 88%)',
+        WebkitMaskImage: 'radial-gradient(circle at center, #000 50%, transparent 88%)',
+      }}
+      className="w-36 h-32 sm:w-40 sm:h-36 -ml-2 -mb-2 object-contain scale-[1.38] origin-center shrink-0 mix-blend-screen contrast-125 brightness-105 pointer-events-none select-none"
+    />
+  );
+}
 
 export function WhyTakePart({ onExploreEvents, onGoHackathon }: WhyTakePartProps) {
   const prefersReduced = useReducedMotion();
@@ -147,45 +226,80 @@ export function WhyTakePart({ onExploreEvents, onGoHackathon }: WhyTakePartProps
           })}
         </div>
 
-        {/* Symposium Highlights */}
+        {/* WHY PARTICIPATE Showcase */}
         <div className="space-y-8 sm:space-y-10">
-          <div className="text-center space-y-2">
-            <p className="font-mono-tech text-xs tracking-[0.22em] uppercase text-[#F5B800]">
-              Why Participate
-            </p>
-            <h3 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F5F5F5]">
-              Symposium Highlights
+          <div className="relative flex flex-col items-center justify-center py-4 sm:py-6 overflow-hidden">
+            {/* Orbital gold ring behind heading */}
+            <svg
+              viewBox="0 0 640 140"
+              aria-hidden="true"
+              className="w-full max-w-2xl h-24 sm:h-28 pointer-events-none select-none opacity-80"
+            >
+              <defs>
+                <linearGradient id="orbitGold" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#F5B800" stopOpacity="0.05" />
+                  <stop offset="35%" stopColor="#FFD54A" stopOpacity="0.7" />
+                  <stop offset="65%" stopColor="#F5B800" stopOpacity="0.85" />
+                  <stop offset="100%" stopColor="#F5B800" stopOpacity="0.05" />
+                </linearGradient>
+              </defs>
+              <ellipse
+                cx="320"
+                cy="70"
+                rx="285"
+                ry="46"
+                transform="rotate(-4 320 70)"
+                fill="none"
+                stroke="url(#orbitGold)"
+                strokeWidth="1.4"
+              />
+              <circle cx="96" cy="54" r="2.2" fill="#FFE58F" />
+              <circle cx="534" cy="88" r="1.8" fill="#FFD54A" />
+            </svg>
+
+            <h3 className="font-display italic text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight uppercase text-center -mt-16 sm:-mt-20 relative z-10">
+              <span className="text-[#F5F5F5]">WHY </span>
+              <span className="bg-gradient-to-r from-[#FFD54A] via-[#F5B800] to-[#FF9F0A] bg-clip-text text-transparent">
+                PARTICIPATE
+              </span>
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            {HIGHLIGHTS.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.key}
-                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{
-                    duration: 0.45,
-                    delay: idx * 0.08,
-                    ease: [0.22, 1, 0.36, 1],
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            {HIGHLIGHTS.map((item, idx) => (
+              <motion.div
+                key={item.key}
+                initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{
+                  duration: 0.45,
+                  delay: idx * 0.08,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="group relative rounded-2xl border border-[#F5B800]/35 bg-gradient-to-br from-[#18140B] via-[#121212] to-[#0D0D0D] p-5 sm:p-6 flex items-center gap-4 overflow-hidden hover:border-[#F5B800]/70 transition-all duration-300"
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-10 -bottom-10 w-36 h-36 rounded-full pointer-events-none opacity-60 group-hover:opacity-90 transition-opacity"
+                  style={{
+                    background:
+                      'radial-gradient(circle, rgba(245,184,0,0.22) 0%, transparent 70%)',
                   }}
-                  className="rounded-2xl border border-[#2C2C2C] bg-[#161616] p-6 sm:p-7 space-y-3 hover:border-[#F5B800]/60 transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-[#0A0A0A] border border-[#2C2C2C] flex items-center justify-center text-[#F5B800]">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h4 className="font-display text-lg font-bold text-[#F5F5F5]">
+                />
+
+                <HighlightArtwork kind={item.key} />
+
+                <div className="relative z-10 flex-1 space-y-1.5">
+                  <h4 className="font-display text-lg sm:text-xl font-bold text-[#F5F5F5] leading-snug group-hover:text-[#FFD54A] transition-colors">
                     {item.title}
                   </h4>
-                  <p className="text-sm text-[#A8A8A8] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#A8A8A8] leading-relaxed">
                     {item.description}
                   </p>
-                </motion.div>
-              );
-            })}
+                </div>
+              </motion.div>
+            ))}
           </div>
         </div>
 

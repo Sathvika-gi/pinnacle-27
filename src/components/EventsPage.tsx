@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, FileText, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { ALL_EVENTS, EVENT_CATEGORIES } from '../data/events';
 import { EventCategoryId, SymposiumEvent } from '../types';
 import { EventCard } from './EventCard';
@@ -15,7 +15,7 @@ interface EventsPageProps {
 const REGISTRATION_STEPS = [
   'Open the Events menu and choose a category.',
   'Select the event and read its description, team size and fee.',
-  'Click Register and complete that event’s form.',
+  'Click Enroll and complete that event’s form.',
   'Submit the form and pay the registration fee (payment method to be confirmed; spot registration also available at the venue).',
 ];
 
@@ -29,13 +29,10 @@ function CategoryBannerArt({ category }: { category: EventCategoryId }) {
           className="hidden sm:block w-52 h-24 opacity-45 shrink-0 pointer-events-none"
         >
           <g stroke="#F5B800" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {/* Laptop screen lid & inner bezel */}
             <rect x="72" y="14" width="136" height="80" rx="6" />
             <rect x="79" y="21" width="122" height="66" rx="3" opacity="0.65" />
-            {/* Minimal code lines on screen */}
             <path d="M92 38 H134 M92 49 H168 M92 60 H150 M92 71 H120" opacity="0.6" />
             <path d="M172 64 L181 71 L172 78" opacity="0.75" />
-            {/* Slim laptop base */}
             <path d="M64 94 H216 L222 103 Q223 106 218 106 H62 Q57 106 58 103 Z" />
             <line x1="124" y1="98" x2="156" y2="98" opacity="0.65" />
           </g>
@@ -54,19 +51,15 @@ function CategoryBannerArt({ category }: { category: EventCategoryId }) {
           className="hidden sm:block w-48 h-24 opacity-45 shrink-0 pointer-events-none"
         >
           <g stroke="#F5B800" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {/* Clapperboard slate */}
             <rect x="66" y="42" width="108" height="60" rx="5" />
             <line x1="66" y1="56" x2="174" y2="56" opacity="0.7" />
-            {/* Angled clapper arm */}
             <path d="M64 38 L170 22 L173 34 L67 50 Z" />
             <line x1="88" y1="34.5" x2="96" y2="45.5" opacity="0.7" />
             <line x1="116" y1="30" x2="124" y2="41" opacity="0.7" />
             <line x1="144" y1="26" x2="152" y2="37" opacity="0.7" />
-            {/* Play symbol inside slate */}
             <polygon points="113,68 113,88 131,78" opacity="0.75" />
           </g>
           <g fill="#FFD54A">
-            {/* Sparkle accents */}
             <path d="M44 46 L46.5 52 L52.5 54.5 L46.5 57 L44 63 L41.5 57 L35.5 54.5 L41.5 52 Z" opacity="0.85" />
             <path d="M196 34 L198 39 L203 41 L198 43 L196 48 L194 43 L189 41 L194 39 Z" opacity="0.75" />
             <circle cx="192" cy="84" r="2" opacity="0.65" />
@@ -129,7 +122,9 @@ export function EventsPage({
       )
     : categoryEvents;
 
-  const isTechnical = activeCategory === 'technical';
+  const selectedIndex = selectedEvent
+    ? filteredEvents.findIndex((e) => e.id === selectedEvent.id)
+    : -1;
 
   return (
     <div className="pt-20 pb-24 md:pt-28 md:pb-24 bg-[#0A0A0A] min-h-screen">
@@ -145,82 +140,84 @@ export function EventsPage({
             </h1>
             <p className="text-sm sm:text-base text-[#A8A8A8] leading-relaxed">
               Every event has its own registration form, so teams sign up only for the
-              events they want to play.
+              events they want to play. Click any event card to flip open its full brief.
             </p>
           </div>
 
-          {/* Search within category (16px on mobile prevents iOS zoom) */}
-          <div className="relative w-full lg:w-72">
-            <Search className="w-4 h-4 text-[#A8A8A8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          {/* Search Bar */}
+          <div className="relative w-full lg:w-80">
+            <Search className="w-4 h-4 text-[#A8A8A8] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${currentCat.label} events...`}
-              aria-label={`Search ${currentCat.label} events`}
-              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#161616] border border-[#2C2C2C] text-base sm:text-sm text-[#F5F5F5] placeholder:text-[#A8A8A8] focus:border-[#F5B800] focus:outline-none transition-colors"
+              placeholder={`Search in ${currentCat.label}...`}
+              aria-label="Search events in current category"
+              className="w-full min-h-[44px] pl-11 pr-4 py-2.5 rounded-xl bg-[#161616] border border-[#2C2C2C] text-base sm:text-sm text-[#F5F5F5] placeholder:text-[#A8A8A8]/70 focus:border-[#F5B800] focus:outline-none transition-colors"
             />
           </div>
         </div>
 
-        {/* Category Navigation Tabs with Sliding Underline */}
-        <div
-          role="tablist"
-          aria-label="Event Categories"
-          className="flex items-center gap-1.5 sm:gap-4 overflow-x-auto no-scrollbar pb-2 border-b border-[#2C2C2C] -mx-4 px-4 sm:mx-0 sm:px-0"
-        >
-          {EVENT_CATEGORIES.map((cat) => {
-            const active = cat.id === activeCategory;
-            return (
-              <button
-                key={cat.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => {
-                  setSearchQuery('');
-                  onSelectCategory(cat.id);
-                }}
-                className={`relative min-h-[44px] px-3.5 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  active ? 'text-[#F5B800]' : 'text-[#A8A8A8] hover:text-[#F5F5F5]'
-                }`}
-              >
-                <span>{cat.label}</span>
-                <span className="ml-1.5 font-mono-tech text-xs opacity-75 tabular-nums">
-                  ({cat.count})
-                </span>
-                {active && (
-                  <motion.span
-                    layoutId="eventsCategoryIndicator"
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute left-0 right-0 -bottom-[9px] h-[2px] bg-[#F5B800]"
-                  />
-                )}
-              </button>
-            );
-          })}
+        {/* Category Filter Tabs */}
+        <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div
+            role="tablist"
+            aria-label="Event Categories"
+            className="flex sm:flex-wrap items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar pb-1 sm:pb-0"
+          >
+            {EVENT_CATEGORIES.map((cat) => {
+              const isActive = cat.id === activeCategory;
+              return (
+                <button
+                  key={cat.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  type="button"
+                  onClick={() => {
+                    onSelectCategory(cat.id);
+                    setSearchQuery('');
+                  }}
+                  className={`relative min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 flex items-center gap-2 ${
+                    isActive
+                      ? 'text-[#0A0A0A]'
+                      : 'text-[#A8A8A8] bg-[#161616] border border-[#2C2C2C] hover:text-[#F5F5F5] hover:border-[#F5B800]/50'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="eventsTabPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-xl bg-[#F5B800]"
+                    />
+                  )}
+                  <span className="relative z-10">{cat.label}</span>
+                  <span
+                    className={`relative z-10 font-mono-tech text-xs tabular-nums ${
+                      isActive ? 'text-[#0A0A0A]/80' : 'text-[#F5B800]'
+                    }`}
+                  >
+                    {cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Smooth Category Content Transition */}
+        {/* Active Category Content */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activeCategory}
-            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-6 sm:space-y-8"
+            exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-8"
           >
-            {/* Category Overview Banner with bespoke visual identity */}
-            <div
-              className={`rounded-2xl border p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 ${
-                activeCategory === 'title'
-                  ? 'border-[#F5B800]/60 bg-gradient-to-br from-[#161616] to-[#1f1907]'
-                  : 'border-[#2C2C2C] bg-[#161616]'
-              }`}
-            >
-              <div className="space-y-2 max-w-2xl">
-                <div className="flex items-center gap-2.5 font-mono-tech text-xs uppercase tracking-wider text-[#F5B800]">
+            {/* Category Overview Banner */}
+            <div className="rounded-2xl border border-[#2C2C2C] bg-[#161616] p-5 sm:p-8 flex items-center justify-between gap-6">
+              <div className="space-y-2 max-w-3xl">
+                <div className="flex items-center gap-2.5 text-xs font-mono-tech text-[#F5B800] uppercase tracking-[0.18em]">
                   <span>{currentCat.label} Category</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">
@@ -234,134 +231,34 @@ export function EventsPage({
               <CategoryBannerArt category={activeCategory} />
             </div>
 
-            {/* Technical Category: Interactive Desktop Table + Mobile Card Grid */}
-            {isTechnical ? (
-              <div className="space-y-6">
-                {filteredEvents.length === 0 ? (
-                  <div className="rounded-2xl border border-[#2C2C2C] bg-[#161616] p-10 text-center text-sm text-[#A8A8A8]">
-                    No technical events matched &ldquo;{searchQuery}&rdquo;.
-                  </div>
-                ) : (
-                  <>
-                    {/* Desktop Formal Programme Ledger */}
-                    <div className="hidden lg:block rounded-2xl border border-[#2C2C2C] bg-[#161616] overflow-hidden">
-                      <div className="grid grid-cols-12 items-center gap-6 px-7 py-3.5 border-b border-[#2C2C2C] bg-[#111111] text-[11px] font-mono-tech uppercase tracking-[0.18em] text-[#A8A8A8]">
-                        <div className="col-span-1">Code</div>
-                        <div className="col-span-5">Track &amp; Overview</div>
-                        <div className="col-span-3">Eligibility &amp; Fee</div>
-                        <div className="col-span-3 text-right">Participation</div>
-                      </div>
-                      <div className="divide-y divide-[#2C2C2C]">
-                        {filteredEvents.map((ev, idx) => (
-                          <motion.div
-                            key={ev.id}
-                            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{
-                              duration: 0.4,
-                              delay: idx * 0.04,
-                              ease: [0.22, 1, 0.36, 1],
-                            }}
-                            className="group grid grid-cols-12 items-center gap-6 px-7 py-5 hover:bg-[#0A0A0A]/65 transition-colors"
-                          >
-                            <div className="col-span-1 flex items-center gap-3">
-                              <span
-                                aria-hidden="true"
-                                className="w-1 h-9 rounded-full bg-[#2C2C2C] group-hover:bg-[#F5B800] transition-colors shrink-0"
-                              />
-                              <span className="font-mono-tech text-xs font-semibold text-[#F5B800] tabular-nums">
-                                {String(ev.number ?? idx + 1).padStart(2, '0')}
-                              </span>
-                            </div>
-
-                            <div className="col-span-5 space-y-1 pr-2">
-                              <h3 className="font-display font-bold text-lg text-[#F5F5F5] group-hover:text-[#F5B800] transition-colors">
-                                {ev.name}
-                              </h3>
-                              <p className="text-sm text-[#A8A8A8] leading-relaxed">
-                                {ev.shortDescription}
-                              </p>
-                            </div>
-
-                            <div className="col-span-3">
-                              <div className="rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] px-4 py-2.5 space-y-1">
-                                <div className="flex items-center justify-between gap-2 text-xs font-mono-tech">
-                                  <span className="text-[#A8A8A8] uppercase">Team</span>
-                                  <span className="text-[#F5F5F5] tabular-nums">{ev.teamSizeLabel}</span>
-                                </div>
-                                <div className="flex items-center justify-between gap-2 text-xs font-mono-tech">
-                                  <span className="text-[#A8A8A8] uppercase">Fee</span>
-                                  <span className="text-[#FFD54A] font-semibold tabular-nums">{ev.feeLabel}</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="col-span-3 flex items-center justify-end gap-2.5 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedEvent(ev)}
-                                className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] text-xs font-semibold text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800] transition-colors"
-                              >
-                                <FileText className="w-3.5 h-3.5" />
-                                <span>Event Brief</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onRegisterEvent(ev)}
-                                className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold tracking-wider uppercase hover:bg-[#FFD54A] active:scale-[0.98] transition-all"
-                              >
-                                <span>{ev.maxMembers === 1 ? 'Enroll Solo' : 'Enroll Team'}</span>
-                                <ArrowUpRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </motion.div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Mobile & Tablet Card Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:hidden">
-                      {filteredEvents.map((ev, idx) => (
-                        <EventCard
-                          key={ev.id}
-                          event={ev}
-                          index={idx}
-                          onViewDetails={setSelectedEvent}
-                          onRegister={onRegisterEvent}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              /* Fiesta, Title Event, Online Grid */
-              <div>
-                {filteredEvents.length === 0 ? (
-                  <div className="rounded-2xl border border-[#2C2C2C] bg-[#161616] p-10 text-center text-sm text-[#A8A8A8]">
-                    No events matched &ldquo;{searchQuery}&rdquo;.
-                  </div>
-                ) : (
-                  <div
-                    className={`grid gap-4 sm:gap-6 ${
-                      activeCategory === 'title'
-                        ? 'grid-cols-1 max-w-4xl'
+            {/* Events Card Grid (all categories) */}
+            <div>
+              {filteredEvents.length === 0 ? (
+                <div className="rounded-2xl border border-[#2C2C2C] bg-[#161616] p-10 text-center text-sm text-[#A8A8A8]">
+                  No events matched &ldquo;{searchQuery}&rdquo;.
+                </div>
+              ) : (
+                <div
+                  className={`grid gap-4 sm:gap-6 ${
+                    activeCategory === 'title'
+                      ? 'grid-cols-1 max-w-4xl'
+                      : activeCategory === 'technical'
+                        ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
                         : 'grid-cols-1 md:grid-cols-2'
-                    }`}
-                  >
-                    {filteredEvents.map((ev, idx) => (
-                      <EventCard
-                        key={ev.id}
-                        event={ev}
-                        index={idx}
-                        onViewDetails={setSelectedEvent}
-                        onRegister={onRegisterEvent}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                  }`}
+                >
+                  {filteredEvents.map((ev, idx) => (
+                    <EventCard
+                      key={ev.id}
+                      event={ev}
+                      index={idx}
+                      onViewDetails={setSelectedEvent}
+                      onRegister={onRegisterEvent}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </motion.div>
         </AnimatePresence>
 
@@ -369,33 +266,41 @@ export function EventsPage({
         <section className="pt-8 sm:pt-10 border-t border-[#2C2C2C] space-y-5 sm:space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg sm:text-2xl font-bold text-[#F5F5F5]">
-              How Registration Works
+              How to Register
             </h2>
-            <p className="text-xs font-mono-tech text-[#F5B800]">
-              Spot registration is also available at the venue
-            </p>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#F5B800]">
+              4 Quick Steps
+            </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {REGISTRATION_STEPS.map((step, idx) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            {REGISTRATION_STEPS.map((step, i) => (
               <div
                 key={step}
-                className="rounded-xl border border-[#2C2C2C] bg-[#161616] p-4 sm:p-5 space-y-1.5 sm:space-y-2"
+                className="rounded-xl border border-[#2C2C2C] bg-[#161616] p-4 sm:p-5 space-y-2"
               >
-                <span className="font-mono-tech text-xs text-[#F5B800] tabular-nums">
-                  Step 0{idx + 1}
+                <span className="font-mono-tech text-xs text-[#F5B800] font-semibold">
+                  STEP 0{i + 1}
                 </span>
-                <p className="text-sm text-[#A8A8A8] leading-relaxed">{step}</p>
+                <p className="text-xs sm:text-sm text-[#A8A8A8] leading-relaxed">
+                  {step}
+                </p>
               </div>
             ))}
           </div>
         </section>
       </div>
 
-      {/* Event Details Modal */}
+      {/* 3D Flip Event Details Modal */}
       <EventDetailsModal
         event={selectedEvent}
         onClose={() => setSelectedEvent(null)}
         onRegister={onRegisterEvent}
+        events={filteredEvents}
+        currentIndex={selectedIndex >= 0 ? selectedIndex : 0}
+        onNavigateEvent={(nextIdx) => {
+          const next = filteredEvents[nextIdx];
+          if (next) setSelectedEvent(next);
+        }}
       />
     </div>
   );

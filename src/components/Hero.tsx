@@ -344,11 +344,17 @@ export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: He
             </div>
 
             {/* Official College Lockup beneath core (desktop & tablet) */}
-            <div data-intro-reveal className="hidden sm:flex mt-5 items-center justify-center opacity-90">
+            <div data-intro-reveal className="hidden sm:flex mt-5 items-center justify-center gap-4 opacity-90">
               <img
                 src={BRAND_ASSETS.collegeLogo}
                 alt="Easwari Engineering College Autonomous Chennai"
                 className="h-9 lg:h-10 w-auto object-contain"
+              />
+              <span aria-hidden="true" className="h-7 w-px bg-[#2C2C2C]" />
+              <img
+                src={BRAND_ASSETS.associationShield}
+                alt="Department of Information Technology Student Association"
+                className="h-11 lg:h-12 w-auto object-contain"
               />
             </div>
           </motion.div>
@@ -462,11 +468,17 @@ export function Hero({ ready, introStage, onExploreEvents, onQuickRegister }: He
             </motion.div>
 
             {/* Mobile College Logo Lockup */}
-            <div data-intro-reveal className="sm:hidden pt-3 flex items-center justify-center opacity-85">
+            <div data-intro-reveal className="sm:hidden pt-3 flex items-center justify-center gap-3 opacity-85">
               <img
                 src={BRAND_ASSETS.collegeLogo}
                 alt="Easwari Engineering College Autonomous Chennai"
                 className="h-8 w-auto object-contain"
+              />
+              <span aria-hidden="true" className="h-6 w-px bg-[#2C2C2C]" />
+              <img
+                src={BRAND_ASSETS.associationShield}
+                alt="Department of Information Technology Student Association"
+                className="h-10 w-auto object-contain"
               />
             </div>
           </div>

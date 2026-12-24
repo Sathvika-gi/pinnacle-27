@@ -3,6 +3,7 @@ export const BRAND_ASSETS = {
   introLogo: '/assets/aistudio/Logo_solid_notitle.png',
   collegeLogo: '/assets/aistudio/EEC_text_logo_white__1__0711e595.png',
   associationLogo: '/assets/aistudio/IT_Student_association_logo.jpg_2c1d9d61.jpeg',
+  associationShield: '/assets/aistudio/IT_Student_association_shield.png',
 } as const;
 
 export const SYMPOSIUM_CONFIG = {
