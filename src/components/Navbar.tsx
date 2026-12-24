@@ -114,7 +114,7 @@ export function Navbar({
           {/* Zone 1: Brand Logo + Wordmark */}
           <a
             data-intro-reveal
-            href="#/"
+            href="/"
             onClick={(e) => {
               e.preventDefault();
               handleNavClick('home');

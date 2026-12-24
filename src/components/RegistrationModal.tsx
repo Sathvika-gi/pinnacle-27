@@ -71,10 +71,29 @@ interface TeamMemberDraft {
   gender: string;
 }
 
+interface SubmittedRegistrationSummary {
+  registrationId: string;
+  eventName: string;
+  categoryLabel: string;
+  feeLabel: string;
+  teamName?: string;
+  leadName: string;
+  email: string;
+  phone: string;
+  college: string;
+  department: string;
+  yearOfStudy: string;
+  badmintonFormat?: 'Singles' | 'Doubles';
+  inGameId?: string;
+  totalParticipants: number;
+  memberNames: string[];
+}
+
 interface RegistrationModalProps {
   event: SymposiumEvent | null;
   onClose: () => void;
   onSuccessToast: (title: string, description: string) => void;
+  onRegistered?: (eventId: string) => void;
   onGoToDashboard?: () => void;
   editingRegistration?: ParticipantRegistration | null;
   onUpdated?: (updated: ParticipantRegistration) => void;
@@ -84,6 +103,7 @@ export function RegistrationModal({
   event,
   onClose,
   onSuccessToast,
+  onRegistered,
   onGoToDashboard,
   editingRegistration = null,
   onUpdated,
@@ -91,9 +111,12 @@ export function RegistrationModal({
   const isEditMode = Boolean(editingRegistration);
   const prefersReduced = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const memberSeqRef = useRef(0);
   const { user, profile } = useAuth();
+
+  onCloseRef.current = onClose;
 
   const [leadName, setLeadName] = useState('');
   const [teamName, setTeamName] = useState('');
@@ -121,6 +144,9 @@ export function RegistrationModal({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [shake, setShake] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submittedSummary, setSubmittedSummary] =
+    useState<SubmittedRegistrationSummary | null>(null);
+  const [copiedRef, setCopiedRef] = useState(false);
   const [gateStatus, setGateStatus] = useState<RegistrationGateStatus>({
     open: true,
     pauseMessage: '',
@@ -188,6 +214,8 @@ export function RegistrationModal({
     setFieldErrors({});
     setTouched({});
     setSubmittedRef(null);
+    setSubmittedSummary(null);
+    setCopiedRef(false);
     setSubmitting(false);
     setGateStatus({ open: true, pauseMessage: '' });
 
@@ -237,20 +265,30 @@ export function RegistrationModal({
       memberSeqRef.current = 0;
     }
 
+    return () => {
+      cancelled = true;
+    };
+    // Only re-initialize when opening a different event or registration record.
+    // Depending on `onClose`, `user`, or `profile` references caused state resets
+    // (including wiping `submittedRef`) whenever the parent re-rendered on toast.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event?.id, editingRegistration?.id]);
+
+  useEffect(() => {
+    if (!event) return;
     closeRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      cancelled = true;
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [event, editingRegistration, onClose, user, profile]);
+  }, [event?.id]);
 
   const triggerShake = (msg: string) => {
     setErrorMsg(msg);
@@ -765,6 +803,18 @@ export function RegistrationModal({
     }
 
     try {
+      const resolvedCollege =
+        college === OTHER_COLLEGE_OPTION ? customCollege.trim() : college.trim();
+      const resolvedDepartment =
+        department === OTHER_DEPARTMENT_OPTION
+          ? customDepartment.trim()
+          : department.trim();
+      const resolvedFeeLabel = event.hasFormatChoice
+        ? badmintonFormat === 'Singles'
+          ? '₹100'
+          : '₹50 / person'
+        : event.feeLabel;
+
       const data = await submitRegistration({
         eventId: event.id,
         eventName: event.name,
@@ -773,12 +823,8 @@ export function RegistrationModal({
         teamName: effectiveTeamMax > 1 ? teamName.trim() : undefined,
         memberDetails: activeMemberDetails,
         maxMembers: effectiveTeamMax,
-        college:
-          college === OTHER_COLLEGE_OPTION ? customCollege.trim() : college.trim(),
-        department:
-          department === OTHER_DEPARTMENT_OPTION
-            ? customDepartment.trim()
-            : department.trim(),
+        college: resolvedCollege,
+        department: resolvedDepartment,
         yearOfStudy,
         gender: gender as Gender,
         email: email.trim(),
@@ -790,9 +836,27 @@ export function RegistrationModal({
       });
 
       setSubmittedRef(data.registrationId);
+      setSubmittedSummary({
+        registrationId: data.registrationId,
+        eventName: event.name,
+        categoryLabel: event.categoryLabel,
+        feeLabel: resolvedFeeLabel,
+        teamName: effectiveTeamMax > 1 ? teamName.trim() : undefined,
+        leadName: leadName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        college: resolvedCollege,
+        department: resolvedDepartment,
+        yearOfStudy,
+        badmintonFormat: event.hasFormatChoice ? badmintonFormat : undefined,
+        inGameId: event.requiresInGameId ? inGameId.trim() : undefined,
+        totalParticipants: 1 + activeMemberDetails.length,
+        memberNames: activeMemberDetails.map((m) => m.name),
+      });
       setSubmitting(false);
+      onRegistered?.(event.id);
       onSuccessToast(
-        `Registration Recorded · ${event.name}`,
+        `Registration Confirmed · ${event.name}`,
         `Reference ID: ${data.registrationId}`
       );
     } catch (err) {
@@ -901,23 +965,174 @@ export function RegistrationModal({
               </div>
             ) : submittedRef ? (
               /* Recorded Confirmation */
-              <div className="px-5 sm:px-8 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:pb-8 space-y-5 text-center overflow-y-auto">
-                <div className="w-14 h-14 mx-auto rounded-full bg-[#F5B800]/15 border border-[#F5B800] flex items-center justify-center text-[#F5B800]">
-                  <CheckCircle2 className="w-7 h-7" />
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                className="px-5 sm:px-8 pt-6 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] sm:pb-7 space-y-5 overflow-y-auto"
+              >
+                {/* Animated Emerald Success Badge */}
+                <div className="flex flex-col items-center text-center space-y-3">
+                  <div className="relative w-16 h-16 flex items-center justify-center">
+                    {!prefersReduced && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ scale: 0.75, opacity: 0.7 }}
+                        animate={{ scale: 1.45, opacity: 0 }}
+                        transition={{ duration: 0.9, ease: 'easeOut' }}
+                        className="absolute inset-0 rounded-full border-2 border-emerald-400"
+                      />
+                    )}
+                    <motion.div
+                      initial={prefersReduced ? false : { scale: 0.5, rotate: -12 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 18 }}
+                      className="w-16 h-16 rounded-full bg-emerald-500/15 border-2 border-emerald-400 flex items-center justify-center text-emerald-300 shadow-[0_0_32px_rgba(16,185,129,0.3)]"
+                    >
+                      <CheckCircle2 className="w-8 h-8" />
+                    </motion.div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="inline-block font-mono-tech text-[10px] uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
+                      Success
+                    </span>
+                    <h3 className="font-display text-2xl font-extrabold text-[#F5F5F5]">
+                      Registration Confirmed!
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#A8A8A8]">
+                      Your entry for{' '}
+                      <strong className="text-[#F5F5F5]">
+                        {submittedSummary?.eventName ?? event.name}
+                      </strong>{' '}
+                      has been recorded.
+                    </p>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <h3 className="font-display text-2xl font-bold text-[#F5F5F5]">
-                    Details Recorded
-                  </h3>
-                  <p className="font-mono-tech text-sm text-[#F5B800]">
-                    Reference ID: {submittedRef}
-                  </p>
-                  <p className="text-sm text-[#A8A8A8] max-w-md mx-auto leading-relaxed">
-                    Your registration details for <strong className="text-[#F5F5F5]">{event.name}</strong>{' '}
-                    ({event.feeLabel}) have been saved. {SYMPOSIUM_CONFIG.registrationFeePaymentNote}
-                  </p>
+
+                {/* Highlighted Reference ID */}
+                <div className="rounded-xl border border-emerald-400/40 bg-[#0B2418]/60 px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-emerald-300/90">
+                      Reference ID
+                    </p>
+                    <p className="font-mono-tech text-base sm:text-lg font-bold text-emerald-100 truncate">
+                      {submittedRef}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(submittedRef).then(() => {
+                        setCopiedRef(true);
+                        window.setTimeout(() => setCopiedRef(false), 2000);
+                      });
+                    }}
+                    className="h-9 px-3 rounded-lg border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+                  >
+                    {copiedRef ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+
+                {/* Registration Details Summary */}
+                {submittedSummary && (
+                  <div className="rounded-xl border border-[#2C2C2C] bg-[#0A0A0A] p-4 space-y-3 text-left">
+                    <p className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#F5B800]">
+                      Registration Details
+                    </p>
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                      <div>
+                        <dt className="text-[#A8A8A8]">Event</dt>
+                        <dd className="text-[#F5F5F5] font-medium mt-0.5">
+                          {submittedSummary.eventName} · {submittedSummary.categoryLabel}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[#A8A8A8]">Fee / Format</dt>
+                        <dd className="text-[#FFD54A] font-medium mt-0.5 tabular-nums">
+                          {submittedSummary.badmintonFormat
+                            ? `${submittedSummary.badmintonFormat} · ${submittedSummary.feeLabel}`
+                            : submittedSummary.feeLabel}
+                        </dd>
+                      </div>
+                      {submittedSummary.teamName && (
+                        <div>
+                          <dt className="text-[#A8A8A8]">Team Name</dt>
+                          <dd className="text-[#F5F5F5] font-medium mt-0.5">
+                            {submittedSummary.teamName}
+                          </dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt className="text-[#A8A8A8]">
+                          {submittedSummary.totalParticipants > 1
+                            ? `Participants (${submittedSummary.totalParticipants})`
+                            : 'Participant'}
+                        </dt>
+                        <dd className="text-[#F5F5F5] font-medium mt-0.5">
+                          {submittedSummary.leadName}
+                          {submittedSummary.memberNames.length > 0
+                            ? `, ${submittedSummary.memberNames.join(', ')}`
+                            : ''}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[#A8A8A8]">Contact</dt>
+                        <dd className="text-[#F5F5F5] font-medium mt-0.5 break-all">
+                          {submittedSummary.phone} · {submittedSummary.email}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[#A8A8A8]">College &amp; Department</dt>
+                        <dd className="text-[#F5F5F5] font-medium mt-0.5">
+                          {submittedSummary.college}
+                          <br />
+                          <span className="text-[#A8A8A8] font-normal">
+                            {submittedSummary.department} ·{' '}
+                            {submittedSummary.yearOfStudy === 'PG'
+                              ? 'Postgraduate'
+                              : submittedSummary.yearOfStudy}
+                          </span>
+                        </dd>
+                      </div>
+                      {submittedSummary.inGameId && (
+                        <div className="sm:col-span-2">
+                          <dt className="text-[#A8A8A8]">In-Game ID(s)</dt>
+                          <dd className="text-[#F5F5F5] font-mono-tech mt-0.5">
+                            {submittedSummary.inGameId}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                )}
+
+                <p className="text-[11px] sm:text-xs text-[#A8A8A8] text-center leading-relaxed">
+                  {SYMPOSIUM_CONFIG.registrationFeePaymentNote}
+                </p>
+
+                <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className={`min-h-[46px] w-full sm:w-auto px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${
+                      onGoToDashboard
+                        ? 'border border-[#2C2C2C] bg-[#0A0A0A] text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800]'
+                        : 'bg-[#F5B800] text-[#0A0A0A] hover:bg-[#FFD54A]'
+                    }`}
+                  >
+                    Close
+                  </button>
                   {onGoToDashboard && (
                     <button
                       type="button"
@@ -925,24 +1140,13 @@ export function RegistrationModal({
                         onClose();
                         onGoToDashboard();
                       }}
-                      className="min-h-[48px] w-full sm:w-auto px-7 py-3 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] transition-colors"
+                      className="min-h-[46px] w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider hover:bg-[#FFD54A] transition-colors"
                     >
                       Go to Dashboard
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className={`min-h-[48px] w-full sm:w-auto px-7 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors ${
-                      onGoToDashboard
-                        ? 'border border-[#2C2C2C] bg-[#0A0A0A] text-[#F5F5F5] hover:border-[#F5B800] hover:text-[#F5B800]'
-                        : 'bg-[#F5B800] text-[#0A0A0A] hover:bg-[#FFD54A]'
-                    }`}
-                  >
-                    Done
-                  </button>
                 </div>
-              </div>
+              </motion.div>
             ) : !gateStatus.open ? (
               /* Registrations Paused by Super Admin */
               <div className="px-5 sm:px-8 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:pb-8 space-y-5 text-center overflow-y-auto">

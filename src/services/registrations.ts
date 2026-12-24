@@ -1,4 +1,15 @@
-import { Bytes, doc, getDoc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import {
+  Bytes,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
 import { getFirebaseDb } from '../lib/firebase';
 import {
   MAX_PAYMENT_PROOF_BYTES,
@@ -179,6 +190,20 @@ export async function submitRegistration(
     throw new Error(
       gate.pauseMessage ||
         'New registrations are currently paused by the organizers. Please check back later.'
+    );
+  }
+
+  // Guard against duplicate registrations for the same event by the same user
+  const existingSnap = await getDocs(
+    query(
+      collection(db, 'registrations'),
+      where('participantUid', '==', participantUid),
+      where('eventId', '==', eventId)
+    )
+  );
+  if (!existingSnap.empty) {
+    throw new Error(
+      'You are already registered for this event. View your registration on the dashboard.'
     );
   }
 

@@ -8,6 +8,7 @@ import { MotionConfig } from 'motion/react';
 import { EventCategoryId, PageRoute, SymposiumEvent, ToastMessage } from './types';
 import { ALL_EVENTS } from './data/events';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { getParticipantRegistrations } from './services/participants';
 import { IntroLoader, IntroStage } from './components/IntroLoader';
 import { ScrollProgress } from './components/ScrollProgress';
 import { Navbar } from './components/Navbar';
@@ -31,49 +32,117 @@ import { AuthModal, type AuthModalMode } from './components/AuthModal';
 import { Footer } from './components/Footer';
 import { ToastContainer } from './components/Toast';
 
-function parseHashRoute(): {
+interface ParsedRoute {
   route: PageRoute;
   category: EventCategoryId;
   organizerEventId: string | null;
   attendanceRegId: string | null;
-} {
-  const rawHash = window.location.hash.replace(/^#\/?/, '');
-  const [rawSegment = '', rawSub] = rawHash.split('/');
+  canonicalUrl: string;
+}
+
+const VALID_EVENT_CATS: EventCategoryId[] = [
+  'technical',
+  'fiesta',
+  'title',
+  'online',
+];
+
+function parseSegments(
+  rawSegment: string,
+  rawSub: string | undefined,
+  fromHash: boolean
+): ParsedRoute {
   const segment = rawSegment.toLowerCase();
   const subLower = rawSub ? rawSub.toLowerCase() : undefined;
 
-  const validCats: EventCategoryId[] = [
-    'technical',
-    'fiesta',
-    'title',
-    'online',
-  ];
-
-  if (segment === 'about') return { route: 'about', category: 'technical', organizerEventId: null, attendanceRegId: null };
-  if (segment === 'hackathon') return { route: 'hackathon', category: 'technical', organizerEventId: null, attendanceRegId: null };
-  if (segment === 'schedule') return { route: 'schedule', category: 'technical', organizerEventId: null, attendanceRegId: null };
-  if (segment === 'contact') return { route: 'contact', category: 'technical', organizerEventId: null, attendanceRegId: null };
-  if (segment === 'dashboard') return { route: 'dashboard', category: 'technical', organizerEventId: null, attendanceRegId: null };
-  if (segment === 'super-admin') return { route: 'super-admin', category: 'technical', organizerEventId: null, attendanceRegId: null };
-  if (segment === 'admin') {
-    return { route: 'admin', category: 'technical', organizerEventId: subLower || null, attendanceRegId: null };
+  if (segment === 'about') {
+    return { route: 'about', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/about' };
+  }
+  if (segment === 'hackathon') {
+    return { route: 'hackathon', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/hackathon' };
+  }
+  if (segment === 'schedule') {
+    return { route: 'schedule', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/schedule' };
+  }
+  if (segment === 'contact') {
+    return { route: 'contact', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/contact' };
+  }
+  if (segment === 'dashboard') {
+    return { route: 'dashboard', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/dashboard' };
+  }
+  // Admin and Super Admin panels are ONLY accessible via /#/admin and /#/super-admin
+  if (fromHash && segment === 'super-admin') {
+    return { route: 'super-admin', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/#/super-admin' };
+  }
+  if (fromHash && segment === 'admin') {
+    const eventId = subLower || null;
+    return {
+      route: 'admin',
+      category: 'technical',
+      organizerEventId: eventId,
+      attendanceRegId: null,
+      canonicalUrl: eventId ? `/#/admin/${eventId}` : '/#/admin',
+    };
   }
   if (segment === 'attendance') {
     const regId = rawSub ? decodeURIComponent(rawSub.split('?')[0].trim()) : '';
-    return { route: 'attendance', category: 'technical', organizerEventId: null, attendanceRegId: regId || null };
+    return {
+      route: 'attendance',
+      category: 'technical',
+      organizerEventId: null,
+      attendanceRegId: regId || null,
+      canonicalUrl: regId ? `/attendance/${encodeURIComponent(regId)}` : '/attendance',
+    };
   }
   if (segment === 'events') {
-    const cat = validCats.includes(subLower as EventCategoryId)
+    const cat = VALID_EVENT_CATS.includes(subLower as EventCategoryId)
       ? (subLower as EventCategoryId)
       : 'technical';
-    return { route: 'events', category: cat, organizerEventId: null, attendanceRegId: null };
+    return {
+      route: 'events',
+      category: cat,
+      organizerEventId: null,
+      attendanceRegId: null,
+      canonicalUrl: `/events/${cat}`,
+    };
   }
-  return { route: 'home', category: 'technical', organizerEventId: null, attendanceRegId: null };
+  return { route: 'home', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/' };
+}
+
+function parseRoute(): ParsedRoute {
+  // Admin and Super Admin panels live under /#/admin and /#/super-admin.
+  // Also accept legacy #/<route> URLs so old bookmarks/QR codes keep working.
+  const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
+  if (rawHash) {
+    const [rawSegment = '', rawSub] = rawHash.split('/');
+    return parseSegments(rawSegment, rawSub, true);
+  }
+
+  const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (rawPath) {
+    const [rawSegment = '', rawSub] = rawPath.split('/');
+    return parseSegments(rawSegment, rawSub, false);
+  }
+
+  return { route: 'home', category: 'technical', organizerEventId: null, attendanceRegId: null, canonicalUrl: '/' };
+}
+
+function getCurrentRouteUrl(): string {
+  return `${window.location.pathname}${window.location.hash}`;
+}
+
+function buildRouteUrl(nextRoute: PageRoute, category?: EventCategoryId, sub?: string | null): string {
+  if (nextRoute === 'super-admin') return '/#/super-admin';
+  if (nextRoute === 'admin') return sub ? `/#/admin/${sub}` : '/#/admin';
+  if (nextRoute === 'attendance') return sub ? `/attendance/${encodeURIComponent(sub)}` : '/attendance';
+  if (nextRoute === 'home') return '/';
+  if (nextRoute === 'events') return `/events/${category ?? 'technical'}`;
+  return `/${nextRoute}`;
 }
 
 function AppContent() {
   const { user, profileComplete } = useAuth();
-  const initial = parseHashRoute();
+  const initial = parseRoute();
   const [route, setRoute] = useState<PageRoute>(initial.route);
   const [activeCategory, setActiveCategory] = useState<EventCategoryId>(initial.category);
   const [organizerEventId, setOrganizerEventId] = useState<string | null>(initial.organizerEventId);
@@ -84,6 +153,7 @@ function AppContent() {
   );
   const [registeringEvent, setRegisteringEvent] = useState<SymposiumEvent | null>(null);
   const [pendingRegisterEvent, setPendingRegisterEvent] = useState<SymposiumEvent | null>(null);
+  const [registeredEventIds, setRegisteredEventIds] = useState<Set<string>>(() => new Set());
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('login');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -103,6 +173,42 @@ function AppContent() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const handleCloseRegistration = useCallback(() => {
+    setRegisteringEvent(null);
+  }, []);
+
+  const handleRegistrationSuccessToast = useCallback((title: string, desc: string) => {
+    pushToast('success', title, desc);
+  }, [pushToast]);
+
+  const handleEventRegistered = useCallback((eventId: string) => {
+    setRegisteredEventIds((prev) => {
+      if (prev.has(eventId)) return prev;
+      const next = new Set(prev);
+      next.add(eventId);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setRegisteredEventIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    void getParticipantRegistrations(user.uid, user.email)
+      .then((regs) => {
+        if (cancelled) return;
+        setRegisteredEventIds(new Set(regs.map((r) => r.eventId).filter(Boolean)));
+      })
+      .catch(() => {
+        // Non-fatal: server-side duplicate check still runs on submit
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.uid, user?.email]);
+
   const navigate = useCallback((nextRoute: PageRoute, category?: EventCategoryId) => {
     const nextCat = category ?? 'technical';
     setRoute(nextRoute);
@@ -110,26 +216,28 @@ function AppContent() {
       setActiveCategory(category);
     }
 
-    const nextHash =
-      nextRoute === 'home'
-        ? '#/'
-        : nextRoute === 'events'
-          ? `#/events/${nextCat}`
-          : `#/${nextRoute}`;
-
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+    const nextUrl = buildRouteUrl(nextRoute, nextCat);
+    if (getCurrentRouteUrl() !== nextUrl) {
+      window.history.pushState(null, '', nextUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
+    const current = parseRoute();
+    if (getCurrentRouteUrl() !== current.canonicalUrl) {
+      window.history.replaceState(null, '', current.canonicalUrl);
+    }
+
     const onHashOrPop = () => {
-      const parsed = parseHashRoute();
+      const parsed = parseRoute();
       setRoute(parsed.route);
       setActiveCategory(parsed.category);
       setOrganizerEventId(parsed.organizerEventId);
       setAttendanceRegId(parsed.attendanceRegId);
+      if (getCurrentRouteUrl() !== parsed.canonicalUrl) {
+        window.history.replaceState(null, '', parsed.canonicalUrl);
+      }
     };
     window.addEventListener('hashchange', onHashOrPop);
     window.addEventListener('popstate', onHashOrPop);
@@ -157,9 +265,18 @@ function AppContent() {
         setAuthModalOpen(true);
         return;
       }
+      if (registeredEventIds.has(event.id)) {
+        pushToast(
+          'info',
+          'Already Registered',
+          `You are already registered for ${event.name}. View your entry on the dashboard.`
+        );
+        navigate('dashboard');
+        return;
+      }
       setRegisteringEvent(event);
     },
-    [user, profileComplete]
+    [user, profileComplete, registeredEventIds, pushToast, navigate]
   );
 
   const handleQuickRegister = useCallback(() => {
@@ -181,14 +298,23 @@ function AppContent() {
 
   const handleAuthComplete = useCallback(() => {
     setAuthModalOpen(false);
-    // If login/profile was triggered while registering for a specific event, continue into that modal.
-    // Otherwise DO NOT auto-redirect to dashboard — the Hero shows "Go to Dashboard".
+    // If login/profile was triggered while registering for a specific event, continue into that modal
+    // unless the user is already registered for it.
     if (pendingRegisterEvent) {
       const nextEvent = pendingRegisterEvent;
       setPendingRegisterEvent(null);
+      if (registeredEventIds.has(nextEvent.id)) {
+        pushToast(
+          'info',
+          'Already Registered',
+          `You are already registered for ${nextEvent.name}. View your entry on the dashboard.`
+        );
+        navigate('dashboard');
+        return;
+      }
       setRegisteringEvent(nextEvent);
     }
-  }, [pendingRegisterEvent]);
+  }, [pendingRegisterEvent, registeredEventIds, pushToast, navigate]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroDone(true);
@@ -263,6 +389,8 @@ function AppContent() {
               activeCategory={activeCategory}
               onSelectCategory={(cat) => navigate('events', cat)}
               onRegisterEvent={handleRegisterEvent}
+              registeredEventIds={registeredEventIds}
+              onGoToDashboard={() => navigate('dashboard')}
             />
           )}
 
@@ -301,17 +429,17 @@ function AppContent() {
               onExit={() => navigate('home')}
               onSelectEventHash={(eventId) => {
                 setOrganizerEventId(eventId);
-                const nextHash = eventId ? `#/admin/${eventId}` : '#/admin';
-                if (window.location.hash !== nextHash) {
-                  window.history.pushState(null, '', nextHash);
+                const nextUrl = buildRouteUrl('admin', undefined, eventId);
+                if (getCurrentRouteUrl() !== nextUrl) {
+                  window.history.pushState(null, '', nextUrl);
                 }
               }}
               onOpenAttendance={(regId) => {
                 setAttendanceRegId(regId);
                 setRoute('attendance');
-                const nextHash = `#/attendance/${encodeURIComponent(regId)}`;
-                if (window.location.hash !== nextHash) {
-                  window.history.pushState(null, '', nextHash);
+                const nextUrl = buildRouteUrl('attendance', undefined, regId);
+                if (getCurrentRouteUrl() !== nextUrl) {
+                  window.history.pushState(null, '', nextUrl);
                 }
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
@@ -324,18 +452,18 @@ function AppContent() {
               registrationId={attendanceRegId}
               onScanNavigate={(nextRegId) => {
                 setAttendanceRegId(nextRegId);
-                const nextHash = `#/attendance/${encodeURIComponent(nextRegId)}`;
-                if (window.location.hash !== nextHash) {
-                  window.history.pushState(null, '', nextHash);
+                const nextUrl = buildRouteUrl('attendance', undefined, nextRegId);
+                if (getCurrentRouteUrl() !== nextUrl) {
+                  window.history.pushState(null, '', nextUrl);
                 }
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onOpenAdminHub={(eventId) => {
                 setOrganizerEventId(eventId ?? null);
                 setRoute('admin');
-                const nextHash = eventId ? `#/admin/${eventId}` : '#/admin';
-                if (window.location.hash !== nextHash) {
-                  window.history.pushState(null, '', nextHash);
+                const nextUrl = buildRouteUrl('admin', undefined, eventId ?? null);
+                if (getCurrentRouteUrl() !== nextUrl) {
+                  window.history.pushState(null, '', nextUrl);
                 }
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
@@ -368,8 +496,9 @@ function AppContent() {
 
         <RegistrationModal
           event={registeringEvent}
-          onClose={() => setRegisteringEvent(null)}
-          onSuccessToast={(title, desc) => pushToast('success', title, desc)}
+          onClose={handleCloseRegistration}
+          onSuccessToast={handleRegistrationSuccessToast}
+          onRegistered={handleEventRegistered}
           onGoToDashboard={() => navigate('dashboard')}
         />
 

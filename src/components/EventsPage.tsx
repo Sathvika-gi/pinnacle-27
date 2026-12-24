@@ -10,6 +10,8 @@ interface EventsPageProps {
   activeCategory: EventCategoryId;
   onSelectCategory: (category: EventCategoryId) => void;
   onRegisterEvent: (event: SymposiumEvent) => void;
+  registeredEventIds?: Set<string>;
+  onGoToDashboard?: () => void;
 }
 
 const REGISTRATION_STEPS = [
@@ -104,6 +106,8 @@ export function EventsPage({
   activeCategory,
   onSelectCategory,
   onRegisterEvent,
+  registeredEventIds,
+  onGoToDashboard,
 }: EventsPageProps) {
   const [selectedEvent, setSelectedEvent] = useState<SymposiumEvent | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -252,8 +256,10 @@ export function EventsPage({
                       key={ev.id}
                       event={ev}
                       index={idx}
+                      isRegistered={registeredEventIds?.has(ev.id) ?? false}
                       onViewDetails={setSelectedEvent}
                       onRegister={onRegisterEvent}
+                      onViewDashboard={onGoToDashboard}
                     />
                   ))}
                 </div>
@@ -293,8 +299,10 @@ export function EventsPage({
       {/* 3D Flip Event Details Modal */}
       <EventDetailsModal
         event={selectedEvent}
+        isRegistered={selectedEvent ? registeredEventIds?.has(selectedEvent.id) ?? false : false}
         onClose={() => setSelectedEvent(null)}
         onRegister={onRegisterEvent}
+        onViewDashboard={onGoToDashboard}
         events={filteredEvents}
         currentIndex={selectedIndex >= 0 ? selectedIndex : 0}
         onNavigateEvent={(nextIdx) => {

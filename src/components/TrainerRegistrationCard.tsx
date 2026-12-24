@@ -15,8 +15,7 @@ import {
 import type { EventScheduleOverride, ParticipantRegistration, SymposiumEvent } from '../types';
 
 export function buildAttendanceUrl(registrationId: string): string {
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}#/attendance/${encodeURIComponent(registrationId)}`;
+  return `${window.location.origin}/attendance/${encodeURIComponent(registrationId)}`;
 }
 
 interface TrainerCardFrontProps {

@@ -355,17 +355,17 @@ export function Hero({
             </div>
 
             {/* Official College Lockup beneath core (desktop & tablet) */}
-            <div data-intro-reveal className="hidden sm:flex mt-5 items-center justify-center gap-4 opacity-90">
+            <div data-intro-reveal className="hidden sm:flex mt-10 items-center justify-center gap-4 opacity-90">
               <img
                 src={BRAND_ASSETS.collegeLogo}
                 alt="Easwari Engineering College Autonomous Chennai"
-                className="h-9 lg:h-10 w-auto object-contain"
+                className="h-9 lg:h-15 w-auto object-contain"
               />
               <span aria-hidden="true" className="h-7 w-px bg-[#2C2C2C]" />
               <img
                 src={BRAND_ASSETS.associationShield}
                 alt="Department of Information Technology Student Association"
-                className="h-11 lg:h-12 w-auto object-contain"
+                className="h-11 lg:h-23 w-auto object-contain"
               />
             </div>
           </motion.div>

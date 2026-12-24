@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   X,
   ArrowUpRight,
+  CheckCircle2,
   Users,
   IndianRupee,
   ChevronLeft,
@@ -14,8 +15,10 @@ import { SymposiumEvent } from '../types';
 
 interface EventDetailsModalProps {
   event: SymposiumEvent | null;
+  isRegistered?: boolean;
   onClose: () => void;
   onRegister: (event: SymposiumEvent) => void;
+  onViewDashboard?: () => void;
   events?: SymposiumEvent[];
   currentIndex?: number;
   onNavigateEvent?: (nextIndex: number) => void;
@@ -23,8 +26,10 @@ interface EventDetailsModalProps {
 
 export function EventDetailsModal({
   event,
+  isRegistered = false,
   onClose,
   onRegister,
+  onViewDashboard,
   events,
   currentIndex = 0,
   onNavigateEvent,
@@ -158,6 +163,12 @@ export function EventDetailsModal({
                     <span className="text-[#FFD54A] tabular-nums">
                       · {String(currentIndex + 1).padStart(2, '0')} /{' '}
                       {String(total).padStart(2, '0')}
+                    </span>
+                  )}
+                  {isRegistered && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 uppercase tracking-wider text-[10px] font-semibold">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Registered</span>
                     </span>
                   )}
                 </div>
@@ -384,17 +395,31 @@ export function EventDetailsModal({
                 >
                   Close
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onRegister(event);
-                  }}
-                  className="min-h-[46px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold tracking-wider uppercase hover:bg-[#FFD54A] transition-colors"
-                >
-                  <span>{event.maxMembers === 1 ? 'Enroll Solo' : 'Enroll Team'}</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </button>
+                {isRegistered ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onViewDashboard?.();
+                    }}
+                    className="min-h-[46px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl border border-emerald-400/60 bg-transparent text-emerald-300 text-xs font-bold tracking-wider uppercase hover:bg-emerald-500/15 hover:border-emerald-300 transition-colors"
+                  >
+                    <span>View on Dashboard</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onRegister(event);
+                    }}
+                    className="min-h-[46px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#F5B800] text-[#0A0A0A] text-xs font-bold tracking-wider uppercase hover:bg-[#FFD54A] transition-colors"
+                  >
+                    <span>{event.maxMembers === 1 ? 'Enroll Solo' : 'Enroll Team'}</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
           </motion.div>
